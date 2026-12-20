@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --cd-orange: #FF632C;
+  --cd-forest: #103E36;
+  --cd-lime: #C5F17D;
+  --cd-ivory: #FAF9F5;
+  --cd-charcoal: #182B26;
+  --cd-surface: #FFFFFF;
+  --cd-sand: #F2EFE6;
+  --cd-border: rgba(24, 43, 38, 0.1);
+}
+
+@theme inline {
+  --color-background: var(--cd-ivory);
+  --color-foreground: var(--cd-charcoal);
+  --color-brand-orange: var(--cd-orange);
+  --color-brand-forest: var(--cd-forest);
+  --color-brand-lime: var(--cd-lime);
+  --color-brand-ivory: var(--cd-ivory);
+  --color-brand-charcoal: var(--cd-charcoal);
+  --font-display: var(--font-plus-jakarta), sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
+  --font-numeric: var(--font-manrope), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--cd-ivory);
+  color: var(--cd-charcoal);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-plus-jakarta), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-numeric {
+  font-family: var(--font-manrope), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(24, 43, 38, 0.08);
+  box-shadow: 0 12px 32px -14px rgba(24, 43, 38, 0.09);
+}
+
+.cd-soft-shadow {
+  box-shadow: 0 16px 38px -16px rgba(16, 62, 54, 0.16);
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF9F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 62, 54, 0.22);
+  border-radius: 9999px;
+}

@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Shared CampusDrop Drop Window used across Student (Phase 1), Rider (Phase 2), and Ops (Phase 3)
+model DropSlot {
+  id                  String         @id @default(cuid())
+  code                String         @unique // e.g. "DROP-1930"
+  label               String         // e.g. "7:30 PM Evening Drop"
+  subtitle            String         // e.g. "Canteen closes 7 PM • Main Gate Pickup"
+  cutoffMinutesFromNow Int           @default(18)
+  etaMinutesFromNow   Int            @default(42)
+  riderDelayMinutes   Int            @default(0)
+  regularDeliveryFee  Int            @default(49)
+  pooledDeliveryFee   Int            @default(12)
+  participantCount    Int            @default(18)
+  maxCapacity         Int            @default(40)
+  status              String         @default("OPEN") // OPEN | CONSOLIDATING | DISPATCHED | AT_GATE | COMPLETED
+  riderName           String         @default("Vikram Kumar")
+  riderVehicle        String         @default("JH-15-E-4821")
+  riderPhoneMasked    String         @default("+91 98••• ••412")
+  isSimulated         Boolean        @default(true)
+  orders              StudentOrder[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model Restaurant {
+  id              String     @id @default(cuid())
+  slug            String     @unique
+  name            String
+  cuisine         String
+  distanceKm      Float
+  prepTimeMins    Int
+  rating          Float
+  isOpen          Boolean    @default(true)
+  swiggyPartnerId String     // Mapped via Swiggy MCP Adapter
+  isSimulated     Boolean    @default(true)
+  menuItems       MenuItem[]
+}
+
+model MenuItem {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  restaurantId String
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  description  String
+  category     String      // Meals | Combos | Snacks | Beverages | Desserts
+  isVeg        Boolean
+  regularPrice Int         // Regular standalone price (INR)
+  dropPrice    Int         // Consolidated CampusDrop price (INR)
+  imageUrl     String
+  prepTimeMins Int         @default(15)
+  calories     Int         @default(420)
+  isPopular    Boolean     @default(false)
+  orderItems   OrderItem[]
+}
+
+model StudentOrder {
+  id                String      @id @default(cuid())
+  orderCode         String      @unique // e.g. "CD-8421"
+  studentName       String
+  studentRollNo     String
+  hostelName        String      // Hostel 1 (Boys) | Hostel 2 (Boys) | Girls Hostel | Academic Annex
+  dropSlotId        String
+  dropSlot          DropSlot    @relation(fields: [dropSlotId], references: [id])
+  itemsTotal        Int
+  regularTotal      Int
+  regularDelivery   Int
+  pooledDelivery    Int
+  packagingFee      Int         @default(5)
+  finalPayable      Int
+  totalSavings      Int
+  pickupMode        String      @default("SELF") // SELF | BUDDY
+  status            String      @default("PLACED") // PLACED | PREPARING | CONSOLIDATED | DISPATCHED | AT_GATE | COLLECTED
+  walkingMins       Int         @default(8) // 650m walk duration preference (5-12 mins)
+  walkDistanceM     Int         @default(650)
+  walkStartedAt     DateTime?
+  collectedAt       DateTime?
+  paymentSimulated  Boolean     @default(true)
+  isDemoOrder       Boolean     @default(false)
+  items             OrderItem[]
+  buddyPass         BuddyPass?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+model OrderItem {
+  id           String       @id @default(cuid())
+  orderId      String
+  order        StudentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  menuItem     MenuItem     @relation(fields: [menuItemId], references: [id])
+  quantity     Int
+  unitPrice    Int
+  regularPrice Int
+}
+
+model BuddyPass {
+  id            String       @id @default(cuid())
+  token         String       @unique // Single-use redemption code e.g. "CD-PASS-9482"
+  orderId       String       @unique
+  order         StudentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buddyName     String
+  buddyRollNo   String
+  buddyHostel   String
+  qrDataUrl     String
+  status        String       @default("ACTIVE") // ACTIVE | REDEEMED | EXPIRED
+  redeemedAt    DateTime?
+  redeemedBy    String?
+  expiresAt     DateTime
+  createdAt     DateTime     @default(now())
+}
+
+model MonthlySavingsMetric {
+  id                String  @id @default(cuid())
+  month             String  @unique // e.g. "Aug", "Sep", "Oct", "Nov", "Dec"
+  monthOrder        Int
+  regularSpend      Int
+  campusDropSpend   Int
+  totalSaved        Int
+  ordersCount       Int
+  waitMinutesSaved  Int
+  isSimulated       Boolean @default(true)
+}
