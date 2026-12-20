@@ -11,10 +11,11 @@ import {
   User,
   Bike,
   BarChart3,
-  X,
   PlugZap,
   RefreshCw,
   LogIn,
+  Play,
+  EyeOff,
 } from "lucide-react";
 import { useCampusStore, type DemoRole } from "@/store/useCampusStore";
 
@@ -201,21 +202,30 @@ export function JudgeDemoBar() {
           {/* Header */}
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFCD40] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#231937]">
-                <Sparkles className="h-3 w-3 text-[#FF5937]" />
-                Judge Demo Studio (Demo Roles Only)
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFCD40] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#231937]">
+                  <Sparkles className="h-3 w-3 text-[#FF5937]" />
+                  Simulation Status: Active
+                </span>
+                <span className="rounded-full bg-[#BDEB87] px-2 py-0.5 text-[10px] font-extrabold text-[#231937]">
+                  90–120s Demo
+                </span>
+              </div>
               <h3 className="mt-1 font-poster text-xl tracking-wide">
-                3-SIDED ECOSYSTEM WALKTHROUGH
+                JUDGE DEMONSTRATION CONTROLLER
               </h3>
+              <p className="text-[10px] text-[#E9DDF8]/75">
+                BIT Mesra Deoghar • 650m • 9m walk + 2m buffer • 9:00 PM → 8:49 PM (+5m → 8:54 PM)
+              </p>
             </div>
             <button
               type="button"
-              aria-label="Close Demo Studio"
+              aria-label="Hide Demo Controls"
               onClick={() => setDemoPanelOpen(false)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[10px] font-bold text-white hover:bg-white/20 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <EyeOff className="h-3.5 w-3.5" />
+              Hide
             </button>
           </div>
 
@@ -271,8 +281,21 @@ export function JudgeDemoBar() {
             </p>
           </div>
 
-          {/* Controls: Previous view, Next step, Load sample scenario, Reset demo */}
+          {/* Controls: Start Demo, Previous View, Next Step, Load Sample Scenario, Reset Demo */}
           <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isMutating}
+              onClick={async () => {
+                await runDemoAction("RESET_DEMO_ONLY");
+                await executeStep(1);
+              }}
+              className="col-span-2 flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#FFCD40] px-3 py-2 text-xs font-extrabold text-[#231937] hover:opacity-95 disabled:opacity-45 cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5 text-[#FF5937]" />
+              Start Demo (Step 1: BIT Deoghar Scenario)
+            </button>
+
             <button
               type="button"
               disabled={isMutating || demoStep <= 1}

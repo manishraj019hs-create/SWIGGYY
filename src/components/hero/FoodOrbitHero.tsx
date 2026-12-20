@@ -84,9 +84,9 @@ export function FoodOrbitHero() {
       <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
         {/* LEFT SIDE: Editorial Poster Copy + Active Dish Sync + Drop Telemetry */}
         <div className="space-y-5 lg:col-span-6">
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#231937]/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#231937] shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-[#FF5937] animate-pulse" />
-            BIT Mesra, Deoghar Campus • Canteen Closes 7 PM
+          <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-[#231937]/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#231937] shadow-xs sm:rounded-full">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF5937] animate-pulse" />
+            <span>BIT Mesra, Deoghar Campus • Canteen Closes 7 PM</span>
           </div>
 
           <div>

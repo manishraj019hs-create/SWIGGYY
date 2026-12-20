@@ -88,7 +88,7 @@ export function CampusNavbar() {
                 <span className="font-poster text-xl tracking-wide text-[#231937]">
                   CAMPUSDROP
                 </span>
-                <span className="block text-[10px] font-bold tracking-wider text-[#FF5937]">
+                <span className="block text-[10px] font-bold tracking-wider text-[#C83718]">
                   BIT MESRA • DEOGHAR
                 </span>
               </div>

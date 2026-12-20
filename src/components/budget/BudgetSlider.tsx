@@ -9,6 +9,7 @@ const QUICK_BUDGETS = [79, 99, 129, 149, 199];
 
 export function BudgetSlider() {
   const {
+    initialized,
     menuItems,
     dropSlots,
     selectedDropSlotId,
@@ -47,7 +48,7 @@ export function BudgetSlider() {
       id="budget-mode"
       className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16"
     >
-      <div className="rounded-[34px] border border-[#231937]/12 bg-white p-6 shadow-lg sm:p-10">
+      <div className="rounded-[34px] border border-[#231937]/12 bg-white p-4 shadow-lg sm:p-10">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#BDEB87] px-3 py-1 text-xs font-extrabold text-[#231937]">
@@ -119,7 +120,16 @@ export function BudgetSlider() {
         </div>
 
         {/* Real-time Filtered Grid */}
-        {matchingMeals.length === 0 ? (
+        {!initialized && menuItems.length === 0 ? (
+          <div className="mt-6 grid min-h-[420px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((slot) => (
+              <div
+                key={slot}
+                className="h-44 animate-pulse rounded-3xl bg-[#FFF5DE]/60 p-4"
+              />
+            ))}
+          </div>
+        ) : matchingMeals.length === 0 ? (
           <div className="mt-6 rounded-3xl border border-dashed border-[#231937]/20 bg-[#FFF5DE]/45 p-8 text-center">
             <p className="font-poster text-2xl text-[#231937]">
               NO COMPLETE DELIVERED MEALS UNDER ₹{budget}
@@ -137,7 +147,7 @@ export function BudgetSlider() {
             </button>
           </div>
         ) : (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {matchingMeals.map(
               ({ item, finalPayable, regularPayable, totalSavings }) => {
                 const qty =
@@ -145,10 +155,10 @@ export function BudgetSlider() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-3xl border border-[#231937]/10 bg-[#FFF5DE]/50 p-4 transition-transform duration-150 hover:-translate-y-0.5"
+                    className="flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#231937]/10 bg-[#FFF5DE]/50 p-3.5 transition-transform duration-150 hover:-translate-y-0.5 sm:p-4"
                   >
-                      <div className="flex items-center gap-3.5">
-                        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm sm:h-20 sm:w-20">
                           {item.imageUrl ? (
                             <Image
                               src={item.imageUrl}
@@ -165,7 +175,7 @@ export function BudgetSlider() {
                           <h3 className="truncate font-support text-sm font-bold text-[#231937]">
                             {item.name}
                           </h3>
-                          <p className="text-[11px] text-[#20172E]/60">
+                          <p className="text-[11px] text-[#20172E]/75">
                             {item.restaurant.name}
                           </p>
                           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#BDEB87] px-2.5 py-0.5 font-numeric text-[10px] font-extrabold text-[#231937]">
@@ -175,17 +185,17 @@ export function BudgetSlider() {
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-[#231937]/10 pt-3">
-                        <div>
+                      <div className="mt-4 flex min-w-0 items-center justify-between gap-2 border-t border-[#231937]/10 pt-3">
+                        <div className="min-w-0">
                           <div className="flex items-baseline gap-1.5 font-numeric">
                             <span className="text-lg font-extrabold text-[#231937]">
                               ₹{finalPayable}
                             </span>
-                            <span className="text-xs text-[#20172E]/40 line-through">
+                            <span className="text-xs text-[#20172E]/65 line-through">
                               ₹{regularPayable}
                             </span>
                           </div>
-                          <span className="text-[10px] text-[#20172E]/60">
+                          <span className="text-[10px] text-[#20172E]/75">
                             Final payable (incl. ₹{pooledFee} drop)
                           </span>
                         </div>
@@ -194,7 +204,7 @@ export function BudgetSlider() {
                           <button
                             type="button"
                             onClick={() => addToCart(item.id)}
-                            className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#FF5937] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full bg-[#FF5937] px-3.5 py-2 text-xs font-bold text-white cursor-pointer sm:px-4"
                           >
                             <Plus className="h-3.5 w-3.5" />
                             Add

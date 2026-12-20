@@ -90,40 +90,51 @@ export default function OperationsOverviewPage() {
           </span>
         </div>
 
-        {/* 10 Required Top Metrics */}
+        {/* 10 Required Top Metrics (Measured DB vs Simulated vs Projected clearly separated) */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {[
-            { label: "Total Orders (DB)", value: totalOrders, prefix: "" },
-            { label: "Active Campus Drops", value: activeDrops, prefix: "" },
+            { label: "Total Orders", tag: "Measured DB", value: totalOrders, prefix: "" },
+            { label: "Active Campus Drops", tag: "Simulated Window", value: activeDrops, prefix: "" },
             {
-              label: "Participating Students (Sim.)",
+              label: "Participating Students",
+              tag: "Simulated Pool",
               value: participatingStudents,
               prefix: "",
             },
-            { label: "Active Riders", value: activeRiders, prefix: "" },
-            { label: "Consolidated Batches", value: totalBatches, prefix: "" },
-            { label: "Gross Order Value", value: gov, prefix: "₹" },
-            { label: "Student Savings (Est.)", value: studentSavings, prefix: "₹" },
+            { label: "Active Riders", tag: "Simulated Fleet", value: activeRiders, prefix: "" },
+            { label: "Consolidated Batches", tag: "Measured DB", value: totalBatches, prefix: "" },
             {
-              label: "Avg Gate Wait (WalkSync Est.)",
+              label: "Gross Order Value (Not Revenue)",
+              tag: "Measured DB",
+              value: gov,
+              prefix: "₹",
+            },
+            { label: "Student Savings", tag: "Projected Est.", value: studentSavings, prefix: "₹" },
+            {
+              label: "Avg Gate Wait (WalkSync)",
+              tag: "Simulated Est.",
               value: `${avgWaitTime} min`,
               raw: true,
             },
             {
               label: "Collection Success Rate",
+              tag: "Measured DB",
               value: `${collectionSuccessRate}%`,
               raw: true,
             },
             {
               label: "Est. Fulfilment Savings",
+              tag: "Projected Est.",
               value: estFulfilmentSavings,
               prefix: "₹",
             },
           ].map((kpi) => (
             <div key={kpi.label} className="cd-card rounded-2xl p-4">
-              <span className="text-[11px] font-bold text-[#20172E]/65">
-                {kpi.label}
-              </span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-bold text-[#20172E]/65">
+                  {kpi.label}
+                </span>
+              </div>
               <div className="font-numeric mt-1.5 text-2xl font-extrabold text-[#231937]">
                 {"raw" in kpi ? (
                   kpi.value
@@ -134,13 +145,16 @@ export default function OperationsOverviewPage() {
                   />
                 )}
               </div>
+              <span className="mt-1 inline-block rounded-full bg-[#FFF5DE] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#231937]/70">
+                {kpi.tag}
+              </span>
             </div>
           ))}
         </section>
 
         {/* Chart + Live Batches Table */}
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="cd-card rounded-[28px] p-5 lg:col-span-5">
+          <div className="cd-card min-w-0 rounded-[28px] p-5 lg:col-span-5">
             <h2 className="font-support text-base font-extrabold text-[#231937]">
               Orders by Delivery Window
             </h2>
@@ -173,7 +187,7 @@ export default function OperationsOverviewPage() {
             </div>
           </div>
 
-          <div className="cd-card rounded-[28px] p-5 lg:col-span-7">
+          <div className="cd-card min-w-0 rounded-[28px] p-5 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-support text-base font-extrabold text-[#231937]">
                 Live Consolidated Batches

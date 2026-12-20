@@ -95,12 +95,12 @@ export function RotatingFoodPlate({
       {/* Circular Orbit Stage */}
       <div
         ref={stageRef}
-        className="relative h-[320px] w-[320px] touch-pan-y transition-transform duration-150 ease-out sm:h-[430px] sm:w-[430px] lg:h-[480px] lg:w-[480px]"
+        className="relative h-[276px] w-[276px] touch-pan-y transition-transform duration-150 ease-out sm:h-[430px] sm:w-[430px] lg:h-[480px] lg:w-[480px]"
       >
         <div className="pointer-events-none absolute inset-4 rounded-full border-2 border-dashed border-[#231937]/15" />
-        <div className="pointer-events-none absolute inset-14 rounded-full border border-[#FF5937]/20 bg-[#E9DDF8]/35" />
+        <div className="pointer-events-none absolute inset-12 rounded-full border border-[#FF5937]/20 bg-[#E9DDF8]/35 sm:inset-14" />
 
-        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#231937] bg-[#231937] text-center text-white shadow-xl sm:h-32 sm:w-32">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#231937] bg-[#231937] text-center text-white shadow-xl sm:h-32 sm:w-32">
           <span className="text-[9px] font-bold uppercase tracking-widest text-[#FFCD40]">
             Drag or Keys
           </span>
@@ -122,7 +122,7 @@ export function RotatingFoodPlate({
         >
           {dishes.map((dish, idx) => {
             const angleRad = (idx * stepAngle * Math.PI) / 180;
-            const radiusPct = 38.5;
+            const radiusPct = 36.5;
             const left = 50 + radiusPct * Math.cos(angleRad);
             const top = 50 + radiusPct * Math.sin(angleRad);
             const isActive = idx === activeIndex;
@@ -148,7 +148,7 @@ export function RotatingFoodPlate({
                     duration: isDragging ? 0 : 0.48,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`relative h-20 w-20 overflow-hidden rounded-full border-[3px] shadow-xl sm:h-26 sm:w-26 will-change-transform ${
+                  className={`relative h-16 w-16 overflow-hidden rounded-full border-[3px] shadow-xl sm:h-24 sm:w-24 will-change-transform ${
                     isActive
                       ? "z-20 border-[#FF5937] ring-4 ring-[#FFCD40]/80 shadow-[0_18px_32px_-10px_rgba(255,89,55,0.5)]"
                       : "border-white/90 opacity-85 hover:opacity-100"
@@ -179,19 +179,23 @@ export function RotatingFoodPlate({
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           {dishes.map((dish, idx) => (
             <button
               key={dish.id}
               type="button"
               aria-label={`Jump to ${dish.name}`}
               onClick={() => onSelectIndex(idx)}
-              className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                idx === activeIndex
-                  ? "w-7 bg-[#FF5937]"
-                  : "w-2.5 bg-[#231937]/20 hover:bg-[#231937]/45"
-              }`}
-            />
+              className="flex min-h-[28px] min-w-[24px] items-center justify-center rounded-full cursor-pointer"
+            >
+              <span
+                className={`h-2.5 rounded-full transition-all ${
+                  idx === activeIndex
+                    ? "w-6 bg-[#FF5937]"
+                    : "w-2.5 bg-[#231937]/25 hover:bg-[#231937]/45"
+                }`}
+              />
+            </button>
           ))}
         </div>
 

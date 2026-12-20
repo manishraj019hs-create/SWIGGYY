@@ -74,8 +74,14 @@ function matchesChapter(item: SwiggyMenuCatalogItem, chapter: MenuChapter) {
 }
 
 export function InteractiveMenuBook() {
-  const { menuItems, cart, addToCart, decrementFromCart, mcpMetadata } =
-    useCampusStore();
+  const {
+    initialized,
+    menuItems,
+    cart,
+    addToCart,
+    decrementFromCart,
+    mcpMetadata,
+  } = useCampusStore();
   const [chapter, setChapter] = useState<MenuChapter>("All");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"POPULAR" | "PRICE_ASC" | "SAVINGS_DESC">(
@@ -137,7 +143,7 @@ export function InteractiveMenuBook() {
     return (
       <div
         key={item.id}
-        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#231937]/10 bg-[#FFF5DE]/65 p-3 ${
+        className={`flex min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-[#231937]/10 bg-[#FFF5DE]/65 p-3 ${
           unavailable ? "opacity-60" : ""
         }`}
       >
@@ -168,11 +174,11 @@ export function InteractiveMenuBook() {
                   }`}
                 />
               </span>
-              <h4 className="truncate font-support text-sm font-bold text-[#231937]">
+              <h3 className="truncate font-support text-sm font-bold text-[#231937]">
                 {item.name}
-              </h4>
+              </h3>
             </div>
-            <p className="mt-0.5 line-clamp-1 text-[11px] text-[#20172E]/65">
+            <p className="mt-0.5 line-clamp-1 text-[11px] text-[#20172E]/75">
               {item.restaurant.name} • {item.description}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2 font-numeric text-xs">
@@ -180,7 +186,7 @@ export function InteractiveMenuBook() {
                 ₹{item.dropPrice}
               </span>
               {!isLive && (
-                <span className="text-[#20172E]/40 line-through">
+                <span className="text-[#20172E]/65 line-through">
                   ₹{item.regularPrice}
                 </span>
               )}
@@ -275,6 +281,7 @@ export function InteractiveMenuBook() {
           <label className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#231937]/15 bg-white px-3.5 text-xs font-bold text-[#231937]">
             <ArrowUpDown className="h-3.5 w-3.5 text-[#FF5937]" />
             <select
+              aria-label="Sort menu dishes"
               value={sortBy}
               onChange={(e) =>
                 setSortBy(
@@ -331,7 +338,20 @@ export function InteractiveMenuBook() {
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {!initialized && menuItems.length === 0 ? (
+        <div
+          aria-busy="true"
+          aria-label="Loading campus menu"
+          className="grid min-h-[540px] gap-4 lg:grid-cols-2"
+        >
+          {[0, 1, 2, 3].map((slot) => (
+            <div
+              key={slot}
+              className="cd-card h-28 animate-pulse rounded-2xl bg-white/75 p-4"
+            />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="cd-card rounded-[28px] p-10 text-center">
           <p className="font-poster text-2xl text-[#231937]">
             NO DISHES IN THIS CHAPTER
@@ -441,7 +461,7 @@ export function InteractiveMenuBook() {
           </div>
 
           {/* MOBILE & TABLET ACCESSIBLE LIST VIEW */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
             {filtered.map(renderDishRow)}
           </div>
         </>

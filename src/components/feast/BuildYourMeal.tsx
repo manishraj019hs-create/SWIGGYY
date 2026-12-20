@@ -106,7 +106,7 @@ export function BuildYourMeal() {
 
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Left: Tray + Selectable Course Cards */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <MealTray
             entries={trayEntries}
             onIncrement={addToCart}
@@ -114,11 +114,11 @@ export function BuildYourMeal() {
             onRemove={removeFromCart}
           />
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             {filteredOptions.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#231937]/10 bg-white p-3 shadow-xs transition hover:border-[#FF5937]/50"
+                className="flex min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-[#231937]/10 bg-white p-3 shadow-xs transition hover:border-[#FF5937]/50"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#FFF5DE]">
@@ -164,7 +164,7 @@ export function BuildYourMeal() {
         </div>
 
         {/* Right: Restaurant-Style Expanding Receipt */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="sticky top-24">
             <ReceiptPanel
               entries={trayEntries}

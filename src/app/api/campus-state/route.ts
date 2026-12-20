@@ -74,7 +74,10 @@ export async function GET() {
     }));
 
     const activeOrder =
-      orders.find((o) => o.status !== "COLLECTED") ?? orders[0] ?? null;
+      orders.find((o) => !o.isDemoOrder) ??
+      orders.find((o) => o.status !== "COLLECTED") ??
+      orders[0] ??
+      null;
 
     return NextResponse.json({
       mcpMetadata: catalog.metadata,

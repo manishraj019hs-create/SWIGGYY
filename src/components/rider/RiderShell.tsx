@@ -48,7 +48,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <nav className="hidden items-center gap-1 rounded-full bg-white/10 p-1 md:flex">
+            <nav className="hidden items-center gap-1 rounded-full bg-white/10 p-1 lg:flex">
               {RIDER_TABS.map((tab) => {
                 const active = pathname === tab.href;
                 const Icon = tab.icon;
@@ -71,6 +71,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
+              aria-label="Open Demo Mode Controls"
               onClick={() => setDemoPanelOpen(true)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-[#FFCD40] hover:bg-white/20 cursor-pointer"
             >
@@ -80,6 +81,7 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/"
+              aria-label="Switch to Student Experience"
               className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -91,10 +93,10 @@ export function RiderShell({ children }: { children: React.ReactNode }) {
 
       <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">{children}</div>
 
-      {/* Mobile Bottom Rider Nav */}
+      {/* Mobile & Tablet Bottom Rider Nav */}
       <nav
         aria-label="Rider mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/10 bg-[#231937] px-2 py-1.5 text-white md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/10 bg-[#231937] px-2 py-1.5 text-white lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
           {RIDER_TABS.map((tab) => {

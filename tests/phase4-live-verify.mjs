@@ -78,7 +78,7 @@ async function run() {
     await page.getByRole("link", { name: /Connect Swiggy/i }).waitFor({ timeout: 4000 });
     await page.getByRole("button", { name: /Test Connection/i }).click();
     await page.waitForTimeout(400);
-    await page.getByRole("button", { name: /Close Demo Studio/i }).click();
+    await page.getByRole("button", { name: /Hide Demo Controls/i }).click();
 
     // Test Smart NL Search inside Menu Book
     const searchInput = page.getByPlaceholder('Try: "veg dinner under ₹150"');
