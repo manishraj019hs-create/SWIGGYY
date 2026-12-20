@@ -11,8 +11,14 @@ import {
   Plus,
   Minus,
   ArrowUpDown,
+  Utensils,
+  Sparkles,
 } from "lucide-react";
 import { useCampusStore } from "@/store/useCampusStore";
+import {
+  filterCatalogWithSmartIntent,
+  parseSmartStudentQuery,
+} from "@/lib/swiggy-mcp/smart-search";
 import type { SwiggyMenuCatalogItem } from "@/lib/swiggy-mcp/types";
 
 const MENU_CHAPTERS = [
@@ -68,7 +74,8 @@ function matchesChapter(item: SwiggyMenuCatalogItem, chapter: MenuChapter) {
 }
 
 export function InteractiveMenuBook() {
-  const { menuItems, cart, addToCart, decrementFromCart } = useCampusStore();
+  const { menuItems, cart, addToCart, decrementFromCart, mcpMetadata } =
+    useCampusStore();
   const [chapter, setChapter] = useState<MenuChapter>("All");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"POPULAR" | "PRICE_ASC" | "SAVINGS_DESC">(
@@ -77,16 +84,19 @@ export function InteractiveMenuBook() {
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [turnDirection, setTurnDirection] = useState<1 | -1>(1);
 
+  const smartIntent = useMemo(
+    () => (search.trim() ? parseSmartStudentQuery(search) : null),
+    [search]
+  );
+
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = menuItems.filter((item) => {
-      if (!matchesChapter(item, chapter)) return false;
-      if (q) {
-        const hay = `${item.name} ${item.description} ${item.restaurant.name} ${item.category}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    const chapterFiltered = menuItems.filter((item) =>
+      matchesChapter(item, chapter)
+    );
+
+    const base = smartIntent
+      ? filterCatalogWithSmartIntent(chapterFiltered, smartIntent).items
+      : chapterFiltered;
 
     if (sortBy === "PRICE_ASC") {
       return [...base].sort((a, b) => a.dropPrice - b.dropPrice);
@@ -98,7 +108,7 @@ export function InteractiveMenuBook() {
       );
     }
     return [...base].sort((a, b) => Number(b.isPopular) - Number(a.isPopular));
-  }, [menuItems, chapter, search, sortBy]);
+  }, [menuItems, chapter, smartIntent, sortBy]);
 
   // Desktop 2-page spread: 4 items per spread (2 on left page, 2 on right page)
   const itemsPerSpread = 4;
@@ -120,22 +130,30 @@ export function InteractiveMenuBook() {
 
   function renderDishRow(item: SwiggyMenuCatalogItem) {
     const qty = cart.find((c) => c.menuItemId === item.id)?.quantity ?? 0;
-    const saved = item.regularPrice - item.dropPrice;
+    const saved = Math.max(0, item.regularPrice - item.dropPrice);
+    const unavailable = item.inStock === false;
+    const isLive = item.source === "LIVE_SWIGGY_MCP";
 
     return (
       <div
         key={item.id}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-[#231937]/10 bg-[#FFF5DE]/65 p-3"
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#231937]/10 bg-[#FFF5DE]/65 p-3 ${
+          unavailable ? "opacity-60" : ""
+        }`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white shadow-xs">
-            <Image
-              src={item.imageUrl}
-              alt={item.name}
-              fill
-              sizes="64px"
-              className="object-cover"
-            />
+          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-xs">
+            {item.imageUrl ? (
+              <Image
+                src={item.imageUrl}
+                alt={item.name}
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
+            ) : (
+              <Utensils className="h-6 w-6 text-[#231937]/35" />
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -157,21 +175,38 @@ export function InteractiveMenuBook() {
             <p className="mt-0.5 line-clamp-1 text-[11px] text-[#20172E]/65">
               {item.restaurant.name} • {item.description}
             </p>
-            <div className="mt-1 flex items-center gap-2 font-numeric text-xs">
+            <div className="mt-1 flex flex-wrap items-center gap-2 font-numeric text-xs">
               <span className="font-extrabold text-[#231937]">
                 ₹{item.dropPrice}
               </span>
-              <span className="text-[#20172E]/40 line-through">
-                ₹{item.regularPrice}
-              </span>
-              <span className="rounded-full bg-[#BDEB87] px-2 py-0.5 text-[10px] font-extrabold text-[#231937]">
-                Save ₹{saved}
-              </span>
+              {!isLive && (
+                <span className="text-[#20172E]/40 line-through">
+                  ₹{item.regularPrice}
+                </span>
+              )}
+              {isLive ? (
+                <span className="rounded-full bg-[#E9DDF8] px-2 py-0.5 text-[10px] font-bold text-[#231937]">
+                  Menu Price
+                </span>
+              ) : (
+                <span className="rounded-full bg-[#BDEB87] px-2 py-0.5 text-[10px] font-extrabold text-[#231937]">
+                  Est. Save ₹{saved}
+                </span>
+              )}
+              {(item.hasVariants || item.hasAddons) && (
+                <span className="text-[10px] font-semibold text-[#FF5937]">
+                  Customizable
+                </span>
+              )}
             </div>
           </div>
         </div>
 
-        {qty === 0 ? (
+        {unavailable ? (
+          <span className="shrink-0 rounded-full bg-[#231937]/10 px-3 py-1.5 text-[11px] font-bold text-[#231937]/60">
+            Out of stock
+          </span>
+        ) : qty === 0 ? (
           <button
             type="button"
             onClick={() => addToCart(item.id)}
@@ -232,8 +267,8 @@ export function InteractiveMenuBook() {
                 setSearch(e.target.value);
                 setSpreadIndex(0);
               }}
-              placeholder="Search dishes or kitchens..."
-              className="min-h-[44px] w-full rounded-full border border-[#231937]/15 bg-white pl-10 pr-4 text-xs font-medium text-[#231937] sm:w-64"
+              placeholder='Try: "veg dinner under ₹150"'
+              className="min-h-[44px] w-full rounded-full border border-[#231937]/15 bg-white pl-10 pr-4 text-xs font-medium text-[#231937] sm:w-72"
             />
           </div>
 
@@ -257,7 +292,7 @@ export function InteractiveMenuBook() {
       </div>
 
       {/* Chapter Navigation Chips */}
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+      <div className="mb-3 flex gap-2 overflow-x-auto pb-2">
         {MENU_CHAPTERS.map((chap) => (
           <button
             key={chap}
@@ -276,6 +311,25 @@ export function InteractiveMenuBook() {
           </button>
         ))}
       </div>
+
+      {/* Smart Intent Feedback + Data Source Subtle Badge */}
+      {(smartIntent || mcpMetadata) && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          {smartIntent ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9DDF8] px-3 py-1 font-bold text-[#231937]">
+              <Sparkles className="h-3 w-3 text-[#FF5937]" />
+              Smart Search: {smartIntent.summaryLabel}
+            </span>
+          ) : (
+            <span />
+          )}
+          {mcpMetadata && (
+            <span className="font-semibold text-[#20172E]/60">
+              Source: {mcpMetadata.statusLabel}
+            </span>
+          )}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="cd-card rounded-[28px] p-10 text-center">

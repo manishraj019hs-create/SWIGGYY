@@ -3,21 +3,46 @@ import { calculatePooledDeliveryFee } from "@/lib/domain/campus-math";
 import type {
   ISwiggyMCPAdapter,
   SwiggyAdapterMetadata,
+  SwiggyConnectionStatus,
+  SwiggyMCPMode,
   SwiggyPoolQuoteRequest,
   SwiggyPoolQuoteResponse,
 } from "./types";
 
-const SIMULATED_METADATA: SwiggyAdapterMetadata = {
-  adapterMode: "SIMULATED_MCP",
-  isSimulated: true,
-  providerLabel: "Swiggy MCP Bridge (Simulated Local Sandbox)",
-  disclaimer:
-    "Simulated menu catalog & pooled fee estimates for BIT Mesra, Deoghar Campus. No real Swiggy orders or payments are executed.",
-};
+export function buildSimulatedMetadata(options?: {
+  configuredMode?: SwiggyMCPMode;
+  connectionStatus?: SwiggyConnectionStatus;
+  lastError?: string | null;
+}): SwiggyAdapterMetadata {
+  const status = options?.connectionStatus ?? "SIMULATED_DATA";
+  const labelMap: Record<SwiggyConnectionStatus, string> = {
+    MCP_CONNECTED: "Swiggy MCP Connected",
+    AUTH_REQUIRED: "Authentication Required",
+    SIMULATED_DATA: "Simulated Data",
+    CONNECTION_UNAVAILABLE: "Connection Unavailable",
+    NO_SERVICEABLE_RESTAURANTS: "No Serviceable Restaurants",
+  };
+
+  return {
+    adapterMode: "SIMULATED_MCP",
+    configuredMode: options?.configuredMode ?? "simulation",
+    connectionStatus: status,
+    statusLabel: labelMap[status],
+    isSimulated: true,
+    providerLabel:
+      status === "SIMULATED_DATA"
+        ? "Swiggy MCP Bridge (Simulated Local Sandbox)"
+        : `Simulated Fallback (${labelMap[status]})`,
+    disclaimer:
+      "Simulated BIT Mesra, Deoghar menu catalog & estimated pooled pricing. Not live Swiggy pricing or real order execution.",
+    lastError: options?.lastError ?? null,
+    checkedAt: new Date().toISOString(),
+  };
+}
 
 export class SimulatedSwiggyMCPAdapter implements ISwiggyMCPAdapter {
   getMetadata(): SwiggyAdapterMetadata {
-    return SIMULATED_METADATA;
+    return buildSimulatedMetadata();
   }
 
   async fetchCampusCatalog(filters?: {
@@ -56,7 +81,7 @@ export class SimulatedSwiggyMCPAdapter implements ISwiggyMCPAdapter {
     });
 
     return {
-      metadata: SIMULATED_METADATA,
+      metadata: buildSimulatedMetadata(),
       items: filtered.map((item) => ({
         id: item.id,
         slug: item.slug,
@@ -70,6 +95,8 @@ export class SimulatedSwiggyMCPAdapter implements ISwiggyMCPAdapter {
         prepTimeMins: item.prepTimeMins,
         calories: item.calories,
         isPopular: item.isPopular,
+        source: "SIMULATED" as const,
+        inStock: item.restaurant.isOpen,
         restaurant: {
           id: item.restaurant.id,
           name: item.restaurant.name,
@@ -77,6 +104,7 @@ export class SimulatedSwiggyMCPAdapter implements ISwiggyMCPAdapter {
           distanceKm: item.restaurant.distanceKm,
           rating: item.restaurant.rating,
           swiggyPartnerId: item.restaurant.swiggyPartnerId,
+          availabilityStatus: item.restaurant.isOpen ? "OPEN" : "CLOSED",
         },
       })),
     };
@@ -94,8 +122,8 @@ export class SimulatedSwiggyMCPAdapter implements ISwiggyMCPAdapter {
     const pooledFee = calculatePooledDeliveryFee(participantCount, regularFee);
 
     return {
-      metadata: SIMULATED_METADATA,
-      dropSlotCode: slot?.code ?? "DROP-1930",
+      metadata: buildSimulatedMetadata(),
+      dropSlotCode: slot?.code ?? "DROP-2100",
       participantCount,
       regularDeliveryFee: regularFee,
       pooledDeliveryFee: pooledFee,

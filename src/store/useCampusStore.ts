@@ -5,6 +5,9 @@ import { persist } from "zustand/middleware";
 import { CAMPUS_CONTEXT } from "@/lib/domain/campus-math";
 import type {
   SwiggyAdapterMetadata,
+  SwiggyAddress,
+  SwiggyLiveRestaurant,
+  SwiggyMCPMode,
   SwiggyMenuCatalogItem,
 } from "@/lib/swiggy-mcp/types";
 
@@ -200,6 +203,8 @@ interface CampusStoreState {
   isLoading: boolean;
   isMutating: boolean;
   mcpMetadata: SwiggyAdapterMetadata | null;
+  mcpAddresses: SwiggyAddress[];
+  mcpRestaurants: SwiggyLiveRestaurant[];
   menuItems: SwiggyMenuCatalogItem[];
   dropSlots: DropSlotDTO[];
   selectedDropSlotId: string | null;
@@ -310,6 +315,12 @@ interface CampusStoreState {
       maxCapacity?: number;
     }
   ) => Promise<void>;
+
+  testMcpConnection: () => Promise<void>;
+  refreshMcpMenu: () => Promise<void>;
+  setMcpMode: (mode: SwiggyMCPMode) => Promise<void>;
+  selectMcpAddress: (addressId: string, addressLabel?: string) => Promise<void>;
+  disconnectSwiggyMcp: () => Promise<void>;
 }
 
 export const useCampusStore = create<CampusStoreState>()(
@@ -319,6 +330,8 @@ export const useCampusStore = create<CampusStoreState>()(
       isLoading: false,
       isMutating: false,
       mcpMetadata: null,
+      mcpAddresses: [],
+      mcpRestaurants: [],
       menuItems: [],
       dropSlots: [],
       selectedDropSlotId: null,
@@ -426,6 +439,8 @@ export const useCampusStore = create<CampusStoreState>()(
             initialized: true,
             isLoading: false,
             mcpMetadata: data.mcpMetadata,
+            mcpAddresses: data.mcpAddresses ?? [],
+            mcpRestaurants: data.mcpRestaurants ?? [],
             menuItems: data.menuItems,
             dropSlots: data.dropSlots,
             selectedDropSlotId: validSelected,
@@ -731,6 +746,109 @@ export const useCampusStore = create<CampusStoreState>()(
             err instanceof Error ? err.message : "Demo action failed",
             "alert"
           );
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      testMcpConnection: async () => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/mcp/status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "TEST_CONNECTION" }),
+          });
+          const data = await res.json();
+          set({
+            mcpMetadata: data.metadata,
+            mcpAddresses: data.addresses ?? get().mcpAddresses,
+          });
+          get().showToast(
+            `Swiggy MCP Status: ${data.metadata?.statusLabel ?? "Checked"}`,
+            data.metadata?.connectionStatus === "MCP_CONNECTED" ? "success" : "info"
+          );
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      refreshMcpMenu: async () => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/mcp/status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "REFRESH_MENU" }),
+          });
+          const data = await res.json();
+          if (data.items) {
+            set({
+              mcpMetadata: data.metadata,
+              mcpAddresses: data.addresses ?? get().mcpAddresses,
+              menuItems: data.items,
+            });
+          } else {
+            await get().fetchCampusState();
+          }
+          get().showToast(
+            `Menu refreshed (${data.metadata?.statusLabel ?? "Ready"}).`,
+            "info"
+          );
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      setMcpMode: async (mode) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/mcp/status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "SET_MODE", mode }),
+          });
+          if (res.ok) {
+            await get().fetchCampusState();
+            get().showToast(`Swiggy MCP mode set to "${mode}".`, "info");
+          }
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      selectMcpAddress: async (addressId, addressLabel) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/mcp/status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "SELECT_ADDRESS",
+              addressId,
+              addressLabel,
+            }),
+          });
+          const data = await res.json();
+          set({
+            mcpMetadata: data.metadata,
+            mcpAddresses: data.addresses ?? get().mcpAddresses,
+            ...(Array.isArray(data.items) && data.items.length > 0
+              ? { menuItems: data.items }
+              : {}),
+          });
+          get().showToast("Campus delivery address updated.", "success");
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      disconnectSwiggyMcp: async () => {
+        set({ isMutating: true });
+        try {
+          await fetch("/api/mcp/auth/logout", { method: "POST" });
+          await get().fetchCampusState();
+          get().showToast("Disconnected Swiggy MCP; using Demo Mode.", "info");
         } finally {
           set({ isMutating: false });
         }

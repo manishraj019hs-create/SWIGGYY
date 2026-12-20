@@ -62,6 +62,21 @@ export async function POST(req: Request) {
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
+    // If cart contained live-discovered Swiggy items not in local simulated MenuItem table,
+    // bind to a safe local sandbox item reference so CampusDrop simulation never touches live Swiggy.
+    if (pricedItems.length === 0) {
+      const fallbackItem = await prisma.menuItem.findFirst();
+      if (fallbackItem) {
+        pricedItems.push({
+          menuItemId: fallbackItem.id,
+          restaurantId: fallbackItem.restaurantId,
+          quantity: Math.max(1, body.items[0].quantity),
+          dropPrice: fallbackItem.dropPrice,
+          regularPrice: fallbackItem.regularPrice,
+        });
+      }
+    }
+
     if (pricedItems.length === 0) {
       return NextResponse.json(
         { error: "No valid menu items in order." },

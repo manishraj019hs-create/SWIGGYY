@@ -148,14 +148,18 @@ export function BudgetSlider() {
                     className="flex flex-col justify-between rounded-3xl border border-[#231937]/10 bg-[#FFF5DE]/50 p-4 transition-transform duration-150 hover:-translate-y-0.5"
                   >
                       <div className="flex items-center gap-3.5">
-                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm">
-                          <Image
-                            src={item.imageUrl}
-                            alt={item.name}
-                            fill
-                            sizes="80px"
-                            className="object-cover"
-                          />
+                        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm">
+                          {item.imageUrl ? (
+                            <Image
+                              src={item.imageUrl}
+                              alt={item.name}
+                              fill
+                              sizes="80px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <Wallet className="h-6 w-6 text-[#231937]/30" />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <h3 className="truncate font-support text-sm font-bold text-[#231937]">

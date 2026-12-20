@@ -12,6 +12,9 @@ import {
   Bike,
   BarChart3,
   X,
+  PlugZap,
+  RefreshCw,
+  LogIn,
 } from "lucide-react";
 import { useCampusStore, type DemoRole } from "@/store/useCampusStore";
 
@@ -118,6 +121,12 @@ export function JudgeDemoBar() {
     setDemoStep,
     activeOrder,
     batches,
+    mcpMetadata,
+    mcpAddresses,
+    testMcpConnection,
+    refreshMcpMenu,
+    setMcpMode,
+    selectMcpAddress,
     runDemoAction,
     updateReadinessStatus,
     performRiderBatchAction,
@@ -311,6 +320,91 @@ export function JudgeDemoBar() {
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Demo
             </button>
+          </div>
+
+          {/* Non-Intrusive Swiggy MCP Data Source Indicator */}
+          <div className="mt-3 rounded-2xl border border-white/12 bg-[#191128] p-3 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#E9DDF8]/80">
+                <PlugZap className="h-3.5 w-3.5 text-[#FFCD40]" />
+                Data Source
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                  mcpMetadata?.connectionStatus === "MCP_CONNECTED"
+                    ? "bg-[#BDEB87] text-[#231937]"
+                    : mcpMetadata?.connectionStatus === "AUTH_REQUIRED"
+                    ? "bg-[#FFCD40] text-[#231937]"
+                    : mcpMetadata?.connectionStatus === "SIMULATED_DATA"
+                    ? "bg-[#E9DDF8] text-[#231937]"
+                    : "bg-[#FF5937] text-white"
+                }`}
+              >
+                {mcpMetadata?.statusLabel ?? "Simulated Data"}
+              </span>
+            </div>
+
+            {mcpAddresses.length > 0 && (
+              <select
+                aria-label="Select Swiggy delivery address"
+                value={mcpMetadata?.selectedAddressId ?? ""}
+                onChange={(e) => {
+                  const chosen = mcpAddresses.find(
+                    (a) => a.id === e.target.value
+                  );
+                  if (chosen) {
+                    selectMcpAddress(chosen.id, chosen.addressLine);
+                  }
+                }}
+                className="mt-2 w-full rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px] text-white"
+              >
+                {mcpAddresses.map((addr) => (
+                  <option
+                    key={addr.id}
+                    value={addr.id}
+                    className="bg-[#231937] text-white"
+                  >
+                    {addr.addressCategory ? `[${addr.addressCategory}] ` : ""}
+                    {addr.addressLine}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <a
+                href="/api/mcp/auth/login"
+                className="flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-[#FF5937] px-2 font-bold text-white hover:bg-[#e84b2b]"
+              >
+                <LogIn className="h-3 w-3" />
+                Connect Swiggy
+              </a>
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={() => testMcpConnection()}
+                className="flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-white/10 px-2 font-semibold text-white hover:bg-white/20 cursor-pointer"
+              >
+                Test Connection
+              </button>
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={() => refreshMcpMenu()}
+                className="flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-white/10 px-2 font-semibold text-white hover:bg-white/20 cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Refresh Menu
+              </button>
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={() => setMcpMode("simulation")}
+                className="flex min-h-[34px] items-center justify-center gap-1 rounded-lg bg-white/10 px-2 font-semibold text-[#FFCD40] hover:bg-white/20 cursor-pointer"
+              >
+                Switch to Demo Mode
+              </button>
+            </div>
           </div>
         </motion.div>
       )}

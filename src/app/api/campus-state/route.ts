@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { seedCampusDropDatabase } from "@/lib/domain/seed-service";
-import { getSwiggyMCPAdapter } from "@/lib/swiggy-mcp";
+import { resolveSwiggyCatalogWithMode } from "@/lib/swiggy-mcp";
 import { calculatePooledDeliveryFee } from "@/lib/domain/campus-math";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,6 @@ export async function GET() {
   try {
     await seedCampusDropDatabase();
 
-    const mcp = getSwiggyMCPAdapter();
     const [
       catalog,
       dropSlots,
@@ -21,7 +20,7 @@ export async function GET() {
       restaurants,
       pickupEvents,
     ] = await Promise.all([
-      mcp.fetchCampusCatalog(),
+      resolveSwiggyCatalogWithMode(),
       prisma.dropSlot.findMany({ orderBy: { cutoffMinutesFromNow: "asc" } }),
       prisma.studentOrder.findMany({
         include: {
@@ -79,6 +78,8 @@ export async function GET() {
 
     return NextResponse.json({
       mcpMetadata: catalog.metadata,
+      mcpAddresses: catalog.addresses,
+      mcpRestaurants: catalog.restaurants,
       menuItems: catalog.items,
       dropSlots: normalizedSlots,
       activeOrder,

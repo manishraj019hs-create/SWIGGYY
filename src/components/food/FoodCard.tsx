@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Minus, Plus, Clock, Sparkles } from "lucide-react";
+import { Minus, Plus, Clock, Sparkles, Utensils } from "lucide-react";
 import type { SwiggyMenuCatalogItem } from "@/lib/swiggy-mcp/types";
 import { useCampusStore } from "@/store/useCampusStore";
 
@@ -18,14 +18,18 @@ export function FoodCard({ item }: FoodCardProps) {
 
   return (
     <article className="cd-card group flex flex-col overflow-hidden rounded-[24px] transition-transform duration-150 hover:-translate-y-0.5">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FFF5DE]">
-        <Image
-          src={item.imageUrl}
-          alt={item.name}
-          fill
-          sizes="(max-width: 768px) 100vw, 33vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+      <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-[#FFF5DE]">
+        {item.imageUrl ? (
+          <Image
+            src={item.imageUrl}
+            alt={item.name}
+            fill
+            sizes="(max-width: 768px) 100vw, 33vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <Utensils className="h-10 w-10 text-[#231937]/30" />
+        )}
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
           <span
             title={item.isVeg ? "Vegetarian" : "Non-Vegetarian"}

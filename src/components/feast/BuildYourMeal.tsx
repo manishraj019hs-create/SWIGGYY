@@ -121,14 +121,18 @@ export function BuildYourMeal() {
                 className="flex items-center justify-between gap-3 rounded-2xl border border-[#231937]/10 bg-white p-3 shadow-xs transition hover:border-[#FF5937]/50"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#FFF5DE]">
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.name}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#FFF5DE]">
+                    {item.imageUrl ? (
+                      <Image
+                        src={item.imageUrl}
+                        alt={item.name}
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <Sparkles className="h-5 w-5 text-[#231937]/30" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-support text-xs font-bold text-[#231937]">
