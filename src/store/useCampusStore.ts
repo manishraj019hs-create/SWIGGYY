@@ -50,12 +50,97 @@ export interface OrderItemDTO {
   menuItem: SwiggyMenuCatalogItem;
 }
 
+export interface DeliveryPartnerDTO {
+  id: string;
+  code: string;
+  name: string;
+  phoneMasked: string;
+  vehicleNumber: string;
+  status: string;
+  rating: number;
+  completedBatches: number;
+  isSimulated: boolean;
+}
+
+export interface DeliveryEventDTO {
+  id: string;
+  batchId: string;
+  eventType: string;
+  message: string;
+  deltaMinutes: number;
+  createdAt: string;
+}
+
+export interface DeliveryBatchOrderDTO {
+  id: string;
+  batchId: string;
+  orderId: string;
+  packageNumber: number;
+  assignedAt: string;
+  order: StudentOrderDTO;
+}
+
+export interface DeliveryBatchDTO {
+  id: string;
+  batchCode: string;
+  campusId: string;
+  pickupLocation: string;
+  restaurantId: string | null;
+  restaurantName: string;
+  dropSlotId: string;
+  dropSlot: DropSlotDTO;
+  riderId: string | null;
+  rider: DeliveryPartnerDTO | null;
+  orderCount: number;
+  capacity: number;
+  status: string;
+  etaMinutes: number;
+  delayMinutes: number;
+  departureAt: string | null;
+  estimatedArrivalAt: string | null;
+  actualArrivalAt: string | null;
+  completedAt: string | null;
+  isDemoBatch: boolean;
+  isSimulated: boolean;
+  orders: DeliveryBatchOrderDTO[];
+  events: DeliveryEventDTO[];
+  createdAt: string;
+}
+
+export interface RestaurantDTO {
+  id: string;
+  slug: string;
+  name: string;
+  cuisine: string;
+  distanceKm: number;
+  prepTimeMins: number;
+  rating: number;
+  isOpen: boolean;
+  swiggyPartnerId: string;
+  isSimulated: boolean;
+  menuItems: SwiggyMenuCatalogItem[];
+}
+
+export interface PickupEventDTO {
+  id: string;
+  orderId: string | null;
+  batchId: string | null;
+  method: string;
+  result: string;
+  tokenOrCode: string;
+  verifiedBy: string;
+  createdAt: string;
+}
+
 export interface StudentOrderDTO {
   id: string;
   orderCode: string;
   studentName: string;
   studentRollNo: string;
   hostelName: string;
+  campusId: string;
+  pickupLocation: string;
+  primaryRestaurantId: string | null;
   dropSlotId: string;
   dropSlot: DropSlotDTO;
   itemsTotal: number;
@@ -67,6 +152,7 @@ export interface StudentOrderDTO {
   totalSavings: number;
   pickupMode: "SELF" | "BUDDY";
   status: string;
+  readinessStatus: string;
   walkingMins: number;
   walkDistanceM: number;
   walkStartedAt: string | null;
@@ -95,6 +181,20 @@ export interface CartEntry {
   quantity: number;
 }
 
+export type DemoRole = "STUDENT" | "RIDER" | "OPERATIONS";
+
+function broadcastCrossTabSync(reason: string) {
+  if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+    try {
+      const ch = new BroadcastChannel("campusdrop-sync");
+      ch.postMessage({ reason, at: Date.now() });
+      ch.close();
+    } catch {
+      // ignore unsupported environments
+    }
+  }
+}
+
 interface CampusStoreState {
   initialized: boolean;
   isLoading: boolean;
@@ -107,12 +207,18 @@ interface CampusStoreState {
   activeOrder: StudentOrderDTO | null;
   orders: StudentOrderDTO[];
   monthlyMetrics: MonthlySavingsMetricDTO[];
+  riders: DeliveryPartnerDTO[];
+  batches: DeliveryBatchDTO[];
+  restaurants: RestaurantDTO[];
+  pickupEvents: PickupEventDTO[];
   cart: CartEntry[];
   cartOpen: boolean;
   budgetMax: number | null;
   appliedOfferCode: string | null;
   soundEnabled: boolean;
   demoPanelOpen: boolean;
+  demoRole: DemoRole;
+  demoStep: number;
   toast: { id: number; message: string; tone?: "info" | "success" | "alert" } | null;
 
   fetchCampusState: () => Promise<void>;
@@ -123,6 +229,8 @@ interface CampusStoreState {
   setSoundEnabled: (enabled: boolean) => void;
   setCartOpen: (open: boolean) => void;
   setDemoPanelOpen: (open: boolean) => void;
+  setDemoRole: (role: DemoRole) => void;
+  setDemoStep: (step: number) => void;
   addToCart: (menuItemId: string) => void;
   decrementFromCart: (menuItemId: string) => void;
   removeFromCart: (menuItemId: string) => void;
@@ -144,6 +252,16 @@ interface CampusStoreState {
 
   updateWalkingMins: (orderId: string, walkingMins: number) => Promise<void>;
   markWalkStarted: (orderId: string) => Promise<void>;
+  updateReadinessStatus: (
+    orderId: string,
+    readinessStatus:
+      | "PREPARING"
+      | "LEAVING_HOSTEL"
+      | "WALKING"
+      | "AT_GATE"
+      | "BUDDY_COLLECTING"
+      | "COLLECTED"
+  ) => Promise<void>;
   authorizeBuddyPass: (payload: {
     orderId: string;
     buddyName: string;
@@ -152,9 +270,45 @@ interface CampusStoreState {
   }) => Promise<BuddyPassDTO | null>;
   revokeBuddyPass: (passId: string) => Promise<boolean>;
   redeemBuddyPass: (token: string) => Promise<boolean>;
+
+  consolidateOrders: (options?: {
+    dropSlotId?: string;
+    maxCapacity?: number;
+  }) => Promise<boolean>;
+  performRiderBatchAction: (
+    batchId: string,
+    action:
+      | "ACCEPT_BATCH"
+      | "CONFIRM_PICKUP"
+      | "START_DELIVERY"
+      | "REPORT_DELAY"
+      | "ARRIVE_AT_CAMPUS"
+      | "COMPLETE_BATCH",
+    delayMinutes?: number
+  ) => Promise<boolean>;
+  verifyRiderCollection: (payload: {
+    tokenOrCode: string;
+    batchId?: string;
+    method?: "QR_SCAN" | "MANUAL_CODE" | "SIMULATED_SCAN";
+    verifiedBy?: string;
+  }) => Promise<{ ok: boolean; result: string; message: string }>;
+
   runDemoAction: (
-    action: "RESET" | "ADVANCE_STAGE" | "SET_STAGE" | "DELAY_RIDER",
-    extra?: { orderId?: string; stage?: string; delayMinutes?: number }
+    action:
+      | "RESET"
+      | "RESET_DEMO_ONLY"
+      | "LOAD_SAMPLE_SCENARIO"
+      | "CONSOLIDATE"
+      | "ASSIGN_RIDER"
+      | "ADVANCE_STAGE"
+      | "SET_STAGE"
+      | "DELAY_RIDER",
+    extra?: {
+      orderId?: string;
+      stage?: string;
+      delayMinutes?: number;
+      maxCapacity?: number;
+    }
   ) => Promise<void>;
 }
 
@@ -172,12 +326,18 @@ export const useCampusStore = create<CampusStoreState>()(
       activeOrder: null,
       orders: [],
       monthlyMetrics: [],
+      riders: [],
+      batches: [],
+      restaurants: [],
+      pickupEvents: [],
       cart: [],
       cartOpen: false,
       budgetMax: null,
       appliedOfferCode: null,
       soundEnabled: false,
       demoPanelOpen: false,
+      demoRole: "STUDENT",
+      demoStep: 1,
       toast: null,
 
       showToast: (message, tone = "info") => {
@@ -198,12 +358,17 @@ export const useCampusStore = create<CampusStoreState>()(
       applyOffer: (code) => {
         set({ appliedOfferCode: code });
         if (code) {
-          get().showToast(`Illustrative demo coupon ${code} applied to basket.`, "success");
+          get().showToast(
+            `Illustrative demo coupon ${code} applied to basket.`,
+            "success"
+          );
         }
       },
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       setCartOpen: (open) => set({ cartOpen: open }),
       setDemoPanelOpen: (open) => set({ demoPanelOpen: open }),
+      setDemoRole: (role) => set({ demoRole: role }),
+      setDemoStep: (step) => set({ demoStep: step }),
 
       addToCart: (menuItemId) => {
         const current = get().cart;
@@ -267,6 +432,10 @@ export const useCampusStore = create<CampusStoreState>()(
             activeOrder: data.activeOrder,
             orders: data.orders,
             monthlyMetrics: data.monthlyMetrics,
+            riders: data.riders ?? [],
+            batches: data.batches ?? [],
+            restaurants: data.restaurants ?? [],
+            pickupEvents: data.pickupEvents ?? [],
           });
         } catch (err) {
           console.error(err);
@@ -289,11 +458,10 @@ export const useCampusStore = create<CampusStoreState>()(
             body: JSON.stringify({ ...payload, items: cart }),
           });
           const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error || "Order failed");
-          }
+          if (!res.ok) throw new Error(data.error || "Order failed");
           clearCart();
           await fetchCampusState();
+          broadcastCrossTabSync("ORDER_CREATED");
           set({ isMutating: false, cartOpen: false });
           showToast(
             `Simulated order ${data.order.orderCode} joined the campus drop!`,
@@ -324,6 +492,7 @@ export const useCampusStore = create<CampusStoreState>()(
           if (res.ok) {
             const data = await res.json();
             set({ activeOrder: data.order });
+            broadcastCrossTabSync("WALK_UPDATED");
           }
         } catch (err) {
           console.error(err);
@@ -336,15 +505,45 @@ export const useCampusStore = create<CampusStoreState>()(
           const res = await fetch(`/api/orders/${orderId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ walkStarted: true }),
+            body: JSON.stringify({
+              walkStarted: true,
+              readinessStatus: "WALKING",
+            }),
           });
           if (res.ok) {
             await get().fetchCampusState();
+            broadcastCrossTabSync("READINESS_UPDATED");
             get().showToast(
               "WalkSync started! Heading 650m toward BIT Main Gate.",
               "success"
             );
           }
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      updateReadinessStatus: async (orderId, readinessStatus) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch(`/api/orders/${orderId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ readinessStatus }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Readiness update failed");
+          await get().fetchCampusState();
+          broadcastCrossTabSync("READINESS_UPDATED");
+          get().showToast(
+            `Student readiness synced: ${readinessStatus.replaceAll("_", " ")}`,
+            "success"
+          );
+        } catch (err) {
+          get().showToast(
+            err instanceof Error ? err.message : "Update failed",
+            "alert"
+          );
         } finally {
           set({ isMutating: false });
         }
@@ -361,6 +560,7 @@ export const useCampusStore = create<CampusStoreState>()(
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Failed to create pass");
           await get().fetchCampusState();
+          broadcastCrossTabSync("BUDDY_PASS");
           get().showToast(
             `Single-use Buddy Pass ${data.buddyPass.token} ready!`,
             "success"
@@ -391,6 +591,7 @@ export const useCampusStore = create<CampusStoreState>()(
             return false;
           }
           await get().fetchCampusState();
+          broadcastCrossTabSync("BUDDY_REVOKED");
           get().showToast(data.message, "info");
           return true;
         } finally {
@@ -413,11 +614,100 @@ export const useCampusStore = create<CampusStoreState>()(
             return false;
           }
           await get().fetchCampusState();
+          broadcastCrossTabSync("QR_VERIFIED");
           get().showToast(
             `Pass ${token} redeemed at BIT Main Gate! Order collected.`,
             "success"
           );
           return true;
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      consolidateOrders: async (options) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/consolidate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(options ?? { maxCapacity: 8 }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Consolidation failed");
+          await get().fetchCampusState();
+          broadcastCrossTabSync("CONSOLIDATED");
+          get().showToast(data.message, "success");
+          return true;
+        } catch (err) {
+          get().showToast(
+            err instanceof Error ? err.message : "Consolidation failed",
+            "alert"
+          );
+          return false;
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      performRiderBatchAction: async (batchId, action, delayMinutes) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch(`/api/rider/batches/${batchId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action, delayMinutes }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Rider action failed");
+          await get().fetchCampusState();
+          broadcastCrossTabSync(action);
+          get().showToast(
+            action === "REPORT_DELAY"
+              ? `Delay updated (+${delayMinutes ?? 5}m). Student WalkSync & Ops synced.`
+              : `Batch updated: ${data.batch.status}`,
+            "success"
+          );
+          return true;
+        } catch (err) {
+          get().showToast(
+            err instanceof Error ? err.message : "Rider action failed",
+            "alert"
+          );
+          return false;
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
+      verifyRiderCollection: async (payload) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/rider/verify-collection", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          await get().fetchCampusState();
+          broadcastCrossTabSync("QR_VERIFIED");
+          if (!res.ok) {
+            get().showToast(data.error || "Verification failed", "alert");
+            return {
+              ok: false,
+              result: data.result ?? "INVALID",
+              message: data.error || "Verification failed",
+            };
+          }
+          get().showToast(
+            `Verified ${data.orderCode} (${data.collector})`,
+            "success"
+          );
+          return {
+            ok: true,
+            result: "SUCCESS",
+            message: `${data.orderCode} verified (${data.collector})`,
+          };
         } finally {
           set({ isMutating: false });
         }
@@ -434,6 +724,7 @@ export const useCampusStore = create<CampusStoreState>()(
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Demo action failed");
           await get().fetchCampusState();
+          broadcastCrossTabSync(action);
           get().showToast(data.message, "info");
         } catch (err) {
           get().showToast(
@@ -453,6 +744,8 @@ export const useCampusStore = create<CampusStoreState>()(
         selectedHostel: state.selectedHostel,
         budgetMax: state.budgetMax,
         appliedOfferCode: state.appliedOfferCode,
+        demoRole: state.demoRole,
+        demoStep: state.demoStep,
       }),
     }
   )

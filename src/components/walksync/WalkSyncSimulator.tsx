@@ -66,8 +66,16 @@ export function WalkSyncSimulator() {
   );
   const [prepBufferMins] = useState(CAMPUS_CONTEXT.defaultPrepBufferMins);
   const [riderOffsetMins, setRiderOffsetMins] = useState(0); // 0 => 9:00 PM baseline
-  const [delayMins, setDelayMins] = useState(0);
+  const [localDelayMins, setLocalDelayMins] = useState(0);
   const [activeStep, setActiveStep] = useState(3);
+
+  // Sync live delay from backend DropSlot when rider updates ETA
+  const delayMins = activeOrder?.dropSlot?.riderDelayMinutes ?? localDelayMins;
+  const alreadyWalking =
+    activeOrder?.readinessStatus === "WALKING" ||
+    activeOrder?.readinessStatus === "LEAVING_HOSTEL" ||
+    activeOrder?.readinessStatus === "AT_GATE" ||
+    Boolean(activeOrder?.walkStartedAt);
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -110,7 +118,7 @@ export function WalkSyncSimulator() {
 
   function toggleFiveMinDelay() {
     const next = delayMins === 5 ? 0 : 5;
-    setDelayMins(next);
+    setLocalDelayMins(next);
     setActiveStep(4);
     if (activeOrder) {
       runDemoAction("DELAY_RIDER", {
@@ -166,13 +174,20 @@ export function WalkSyncSimulator() {
                 <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-[#FF5937]" />
                 <div>
                   <p className="font-support text-sm font-extrabold">
-                    {delayMins > 0
+                    {alreadyWalking
+                      ? delayMins > 0
+                        ? `Already Walking • Rider ETA shifted +${delayMins}m to ${riderEtaClock}`
+                        : `En Route to Main Gate • Rider ETA ${riderEtaClock}`
+                      : delayMins > 0
                       ? `Delay Recalculated (+${delayMins} min): Leave at ${departureClock}`
                       : `Leave Hostel at ${departureClock} (Rider ETA ${riderEtaClock})`}
                   </p>
                   <p className="text-xs text-[#20172E]/75">
-                    650m walk ({walkingMins} min) + {prepBufferMins} min buffer ={" "}
-                    {walkingMins + prepBufferMins} min lead time.
+                    {alreadyWalking
+                      ? "You're already walking the 650m path—continue comfortably to the Main Gate handoff zone."
+                      : `650m walk (${walkingMins} min) + ${prepBufferMins} min buffer = ${
+                          walkingMins + prepBufferMins
+                        } min lead time.`}
                   </p>
                 </div>
               </div>

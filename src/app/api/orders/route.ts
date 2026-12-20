@@ -6,6 +6,7 @@ import {
   calculatePooledDeliveryFee,
   CAMPUS_CONTEXT,
 } from "@/lib/domain/campus-math";
+import { emitCampusEvent } from "@/lib/realtime/event-bus";
 
 interface CreateOrderBody {
   studentName: string;
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
         if (!found) return null;
         return {
           menuItemId: found.id,
+          restaurantId: found.restaurantId,
           quantity: Math.max(1, cartItem.quantity),
           dropPrice: found.dropPrice,
           regularPrice: found.regularPrice,
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
         body.walkingMins ?? CAMPUS_CONTEXT.defaultWalkingMins
       )
     );
+    const primaryRestaurantId = pricedItems[0].restaurantId;
 
     const createdOrder = await prisma.$transaction(async (tx) => {
       await tx.dropSlot.update({
@@ -101,6 +104,9 @@ export async function POST(req: Request) {
           studentName: body.studentName.trim() || "Aarav Sharma",
           studentRollNo: body.studentRollNo.trim() || "BTECH/60042/23",
           hostelName: body.hostelName || "Hostel 1 (Boys)",
+          campusId: "BIT-DEOGHAR",
+          pickupLocation: "BIT Main Gate Pickup Hub",
+          primaryRestaurantId,
           dropSlotId: dropSlot.id,
           itemsTotal: pricing.itemsTotal,
           regularTotal: pricing.regularItemsTotal,
@@ -111,6 +117,8 @@ export async function POST(req: Request) {
           totalSavings: pricing.totalSavings,
           pickupMode: body.pickupMode === "BUDDY" ? "BUDDY" : "SELF",
           status: "PLACED",
+          readinessStatus:
+            body.pickupMode === "BUDDY" ? "BUDDY_COLLECTING" : "PREPARING",
           walkingMins,
           walkDistanceM: CAMPUS_CONTEXT.distanceMeters,
           paymentSimulated: true,
@@ -139,7 +147,7 @@ export async function POST(req: Request) {
         const qrDataUrl = await QRCode.toDataURL(qrPayload, {
           width: 320,
           margin: 2,
-          color: { dark: "#103E36", light: "#FAF9F5" },
+          color: { dark: "#231937", light: "#FFF5DE" },
         });
 
         await tx.buddyPass.create({
@@ -148,7 +156,8 @@ export async function POST(req: Request) {
             orderId: order.id,
             buddyName: body.buddyName.trim(),
             buddyRollNo: body.buddyRollNo?.trim() || "BTECH/60019/23",
-            buddyHostel: body.buddyHostel || body.hostelName || "Hostel 1 (Boys)",
+            buddyHostel:
+              body.buddyHostel || body.hostelName || "Hostel 1 (Boys)",
             qrDataUrl,
             status: "ACTIVE",
             expiresAt: new Date(Date.now() + 3 * 60 * 60 * 1000),
@@ -161,9 +170,14 @@ export async function POST(req: Request) {
         include: {
           dropSlot: true,
           buddyPass: true,
+          batchAssignment: { include: { batch: true } },
           items: { include: { menuItem: { include: { restaurant: true } } } },
         },
       });
+    });
+
+    emitCampusEvent("ORDER_CREATED", {
+      orderCode: createdOrder?.orderCode,
     });
 
     return NextResponse.json({ order: createdOrder }, { status: 201 });

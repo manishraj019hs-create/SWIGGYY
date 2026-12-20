@@ -136,8 +136,8 @@ export default function SavingsDashboardPage() {
           </span>
         </div>
 
-        <div className="h-[310px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="h-[310px] w-full min-w-0">
+          <ResponsiveContainer width="100%" height={300} minWidth={200}>
             <BarChart
               data={chartData}
               margin={{ top: 10, right: 10, left: -12, bottom: 0 }}

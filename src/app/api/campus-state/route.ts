@@ -11,19 +11,58 @@ export async function GET() {
     await seedCampusDropDatabase();
 
     const mcp = getSwiggyMCPAdapter();
-    const [catalog, dropSlots, orders, monthlyMetrics] = await Promise.all([
+    const [
+      catalog,
+      dropSlots,
+      orders,
+      monthlyMetrics,
+      riders,
+      batches,
+      restaurants,
+      pickupEvents,
+    ] = await Promise.all([
       mcp.fetchCampusCatalog(),
       prisma.dropSlot.findMany({ orderBy: { cutoffMinutesFromNow: "asc" } }),
       prisma.studentOrder.findMany({
         include: {
           dropSlot: true,
           buddyPass: true,
+          batchAssignment: { include: { batch: true } },
           items: { include: { menuItem: { include: { restaurant: true } } } },
         },
         orderBy: { createdAt: "desc" },
       }),
       prisma.monthlySavingsMetric.findMany({
         orderBy: { monthOrder: "asc" },
+      }),
+      prisma.deliveryPartner.findMany({ orderBy: { code: "asc" } }),
+      prisma.deliveryBatch.findMany({
+        include: {
+          rider: true,
+          dropSlot: true,
+          restaurant: true,
+          orders: {
+            include: {
+              order: {
+                include: {
+                  buddyPass: true,
+                  items: { include: { menuItem: true } },
+                },
+              },
+            },
+            orderBy: { packageNumber: "asc" },
+          },
+          events: { orderBy: { createdAt: "desc" } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.restaurant.findMany({
+        include: { menuItems: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.pickupEvent.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 25,
       }),
     ]);
 
@@ -45,6 +84,10 @@ export async function GET() {
       activeOrder,
       orders,
       monthlyMetrics,
+      riders,
+      batches,
+      restaurants,
+      pickupEvents,
     });
   } catch (error) {
     console.error("GET /api/campus-state error:", error);

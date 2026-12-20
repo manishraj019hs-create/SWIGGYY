@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
+import { emitCampusEvent } from "@/lib/realtime/event-bus";
 
 export async function POST(req: Request) {
   try {
@@ -84,6 +85,7 @@ export async function POST(req: Request) {
       });
     });
 
+    emitCampusEvent("READINESS_UPDATED", { orderId: order.id });
     return NextResponse.json({ buddyPass });
   } catch (error) {
     console.error("POST /api/buddy-pass error:", error);

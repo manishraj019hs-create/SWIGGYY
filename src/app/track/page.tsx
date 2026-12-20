@@ -25,7 +25,8 @@ import {
 const STAGE_ICONS = [Sparkles, ChefHat, PackageCheck, Bike, MapPin, Check];
 
 export default function OrderTrackingPage() {
-  const { activeOrder, runDemoAction, isMutating } = useCampusStore();
+  const { activeOrder, runDemoAction, updateReadinessStatus, isMutating } =
+    useCampusStore();
 
   if (!activeOrder) {
     return (
@@ -155,18 +156,48 @@ export default function OrderTrackingPage() {
           </div>
         </div>
 
-        {/* Departure Reminder Strip */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#191128] px-4 py-3 text-xs">
-          <span className="inline-flex items-center gap-2 font-semibold text-[#BDEB87]">
-            <BellRing className="h-4 w-4 text-[#FFCD40]" />
-            WalkSync Reminder: {walkPlan.headline}
-          </span>
-          <Link
-            href="/walksync"
-            className="font-bold text-[#FFCD40] underline-offset-4 hover:underline"
-          >
-            Adjust 650m WalkSync →
-          </Link>
+        {/* Departure Reminder + Minimal Student Readiness Controls */}
+        <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl bg-[#191128] px-4 py-3 text-xs sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-2 font-semibold text-[#BDEB87]">
+              <BellRing className="h-4 w-4 text-[#FFCD40]" />
+              WalkSync Reminder: {walkPlan.headline}
+            </span>
+            <p className="text-[11px] text-[#E9DDF8]/75">
+              Readiness:{" "}
+              <strong className="text-[#FFCD40]">
+                {activeOrder.readinessStatus.replaceAll("_", " ")}
+              </strong>{" "}
+              (synced to Rider Manifest &amp; Ops)
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isMutating || activeOrder.status === "COLLECTED"}
+              onClick={() =>
+                updateReadinessStatus(activeOrder.id, "LEAVING_HOSTEL")
+              }
+              className="min-h-[38px] rounded-full bg-[#FFCD40] px-3.5 py-1.5 font-bold text-[#231937] hover:opacity-95 disabled:opacity-45 cursor-pointer"
+            >
+              I&apos;m leaving now
+            </button>
+            <button
+              type="button"
+              disabled={isMutating || activeOrder.status === "COLLECTED"}
+              onClick={() => updateReadinessStatus(activeOrder.id, "AT_GATE")}
+              className="min-h-[38px] rounded-full bg-[#BDEB87] px-3.5 py-1.5 font-bold text-[#231937] hover:opacity-95 disabled:opacity-45 cursor-pointer"
+            >
+              I&apos;m at the gate
+            </button>
+            <Link
+              href="/buddy"
+              className="inline-flex min-h-[38px] items-center rounded-full border border-white/25 px-3.5 py-1.5 font-bold text-white hover:bg-white/10"
+            >
+              Assign buddy
+            </Link>
+          </div>
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { emitCampusEvent } from "@/lib/realtime/event-bus";
 
 export async function POST(req: Request) {
   try {
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
       }),
     ]);
 
+    emitCampusEvent("READINESS_UPDATED", { passId: pass.id });
     return NextResponse.json({
       message: "Buddy authorization revoked. Reverted to Self Pickup.",
     });

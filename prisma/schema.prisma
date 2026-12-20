@@ -7,41 +7,43 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Shared CampusDrop Drop Window used across Student (Phase 1), Rider (Phase 2), and Ops (Phase 3)
+/// Shared CampusDrop Drop Window used across Student, Rider, and Operations
 model DropSlot {
-  id                  String         @id @default(cuid())
-  code                String         @unique // e.g. "DROP-1930"
-  label               String         // e.g. "7:30 PM Evening Drop"
-  subtitle            String         // e.g. "Canteen closes 7 PM • Main Gate Pickup"
-  cutoffMinutesFromNow Int           @default(18)
-  etaMinutesFromNow   Int            @default(42)
-  riderDelayMinutes   Int            @default(0)
-  regularDeliveryFee  Int            @default(49)
-  pooledDeliveryFee   Int            @default(12)
-  participantCount    Int            @default(18)
-  maxCapacity         Int            @default(40)
-  status              String         @default("OPEN") // OPEN | CONSOLIDATING | DISPATCHED | AT_GATE | COMPLETED
-  riderName           String         @default("Vikram Kumar")
-  riderVehicle        String         @default("JH-15-E-4821")
-  riderPhoneMasked    String         @default("+91 98••• ••412")
-  isSimulated         Boolean        @default(true)
-  orders              StudentOrder[]
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  id                   String          @id @default(cuid())
+  code                 String          @unique // e.g. "DROP-2100"
+  label                String          // e.g. "9:00 PM Campus Drop"
+  subtitle             String          // e.g. "Canteen closed 7 PM • Main Gate Pickup"
+  cutoffMinutesFromNow Int             @default(18)
+  etaMinutesFromNow    Int             @default(24)
+  riderDelayMinutes    Int             @default(0)
+  regularDeliveryFee   Int             @default(49)
+  pooledDeliveryFee    Int             @default(12)
+  participantCount     Int             @default(18)
+  maxCapacity          Int             @default(40)
+  status               String          @default("OPEN") // OPEN | CONSOLIDATING | DISPATCHED | AT_GATE | COMPLETED
+  riderName            String          @default("Vikram Kumar")
+  riderVehicle         String          @default("JH-15-E-4821")
+  riderPhoneMasked     String          @default("+91 98••• ••412")
+  isSimulated          Boolean         @default(true)
+  orders               StudentOrder[]
+  batches              DeliveryBatch[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 }
 
 model Restaurant {
-  id              String     @id @default(cuid())
-  slug            String     @unique
+  id              String          @id @default(cuid())
+  slug            String          @unique
   name            String
   cuisine         String
   distanceKm      Float
   prepTimeMins    Int
   rating          Float
-  isOpen          Boolean    @default(true)
-  swiggyPartnerId String     // Mapped via Swiggy MCP Adapter
-  isSimulated     Boolean    @default(true)
+  isOpen          Boolean         @default(true)
+  swiggyPartnerId String          // Mapped via Swiggy MCP Adapter
+  isSimulated     Boolean         @default(true)
   menuItems       MenuItem[]
+  batches         DeliveryBatch[]
 }
 
 model MenuItem {
@@ -51,10 +53,10 @@ model MenuItem {
   restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   name         String
   description  String
-  category     String      // Meals | Combos | Snacks | Beverages | Desserts
+  category     String
   isVeg        Boolean
-  regularPrice Int         // Regular standalone price (INR)
-  dropPrice    Int         // Consolidated CampusDrop price (INR)
+  regularPrice Int
+  dropPrice    Int
   imageUrl     String
   prepTimeMins Int         @default(15)
   calories     Int         @default(420)
@@ -63,32 +65,38 @@ model MenuItem {
 }
 
 model StudentOrder {
-  id                String      @id @default(cuid())
-  orderCode         String      @unique // e.g. "CD-8421"
-  studentName       String
-  studentRollNo     String
-  hostelName        String      // Hostel 1 (Boys) | Hostel 2 (Boys) | Girls Hostel | Academic Annex
-  dropSlotId        String
-  dropSlot          DropSlot    @relation(fields: [dropSlotId], references: [id])
-  itemsTotal        Int
-  regularTotal      Int
-  regularDelivery   Int
-  pooledDelivery    Int
-  packagingFee      Int         @default(5)
-  finalPayable      Int
-  totalSavings      Int
-  pickupMode        String      @default("SELF") // SELF | BUDDY
-  status            String      @default("PLACED") // PLACED | PREPARING | CONSOLIDATED | DISPATCHED | AT_GATE | COLLECTED
-  walkingMins       Int         @default(8) // 650m walk duration preference (5-12 mins)
-  walkDistanceM     Int         @default(650)
-  walkStartedAt     DateTime?
-  collectedAt       DateTime?
-  paymentSimulated  Boolean     @default(true)
-  isDemoOrder       Boolean     @default(false)
-  items             OrderItem[]
-  buddyPass         BuddyPass?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  id                  String              @id @default(cuid())
+  orderCode           String              @unique // e.g. "CD-7420"
+  studentName         String
+  studentRollNo       String
+  hostelName          String
+  campusId            String              @default("BIT-DEOGHAR")
+  pickupLocation      String              @default("BIT Main Gate Pickup Hub")
+  primaryRestaurantId String?
+  dropSlotId          String
+  dropSlot            DropSlot            @relation(fields: [dropSlotId], references: [id])
+  itemsTotal          Int
+  regularTotal        Int
+  regularDelivery     Int
+  pooledDelivery      Int
+  packagingFee        Int                 @default(5)
+  finalPayable        Int
+  totalSavings        Int
+  pickupMode          String              @default("SELF") // SELF | BUDDY
+  status              String              @default("PLACED") // PLACED | PREPARING | CONSOLIDATED | DISPATCHED | AT_GATE | COLLECTED
+  readinessStatus     String              @default("PREPARING") // PREPARING | LEAVING_HOSTEL | WALKING | AT_GATE | BUDDY_COLLECTING | COLLECTED
+  walkingMins         Int                 @default(9)
+  walkDistanceM       Int                 @default(650)
+  walkStartedAt       DateTime?
+  collectedAt         DateTime?
+  paymentSimulated    Boolean             @default(true)
+  isDemoOrder         Boolean             @default(false)
+  items               OrderItem[]
+  buddyPass           BuddyPass?
+  batchAssignment     DeliveryBatchOrder?
+  pickupEvents        PickupEvent[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 }
 
 model OrderItem {
@@ -103,29 +111,112 @@ model OrderItem {
 }
 
 model BuddyPass {
-  id            String       @id @default(cuid())
-  token         String       @unique // Single-use redemption code e.g. "CD-PASS-9482"
-  orderId       String       @unique
-  order         StudentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  buddyName     String
-  buddyRollNo   String
-  buddyHostel   String
-  qrDataUrl     String
-  status        String       @default("ACTIVE") // ACTIVE | REDEEMED | EXPIRED
-  redeemedAt    DateTime?
-  redeemedBy    String?
-  expiresAt     DateTime
-  createdAt     DateTime     @default(now())
+  id          String       @id @default(cuid())
+  token       String       @unique // Single-use redemption code e.g. "CD-PASS-7420"
+  orderId     String       @unique
+  order       StudentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buddyName   String
+  buddyRollNo String
+  buddyHostel String
+  qrDataUrl   String
+  status      String       @default("ACTIVE") // ACTIVE | REDEEMED | EXPIRED | REVOKED
+  redeemedAt  DateTime?
+  redeemedBy  String?
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
 }
 
 model MonthlySavingsMetric {
-  id                String  @id @default(cuid())
-  month             String  @unique // e.g. "Aug", "Sep", "Oct", "Nov", "Dec"
-  monthOrder        Int
-  regularSpend      Int
-  campusDropSpend   Int
-  totalSaved        Int
-  ordersCount       Int
-  waitMinutesSaved  Int
-  isSimulated       Boolean @default(true)
+  id               String  @id @default(cuid())
+  month            String  @unique
+  monthOrder       Int
+  regularSpend     Int
+  campusDropSpend  Int
+  totalSaved       Int
+  ordersCount      Int
+  waitMinutesSaved Int
+  isSimulated      Boolean @default(true)
+}
+
+/// Phase 3: Shared Delivery Partner Entity
+model DeliveryPartner {
+  id               String          @id @default(cuid())
+  code             String          @unique // e.g. "RIDER-01"
+  name             String
+  phoneMasked      String
+  vehicleNumber    String
+  status           String          @default("AVAILABLE") // AVAILABLE | ON_DELIVERY | OFFLINE
+  rating           Float           @default(4.8)
+  completedBatches Int             @default(14)
+  isSimulated      Boolean         @default(true)
+  batches          DeliveryBatch[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+/// Phase 3: Consolidated Rider Batch (capacity-bounded, compatible orders only)
+model DeliveryBatch {
+  id                 String               @id @default(cuid())
+  batchCode          String               @unique // e.g. "BATCH-2100-01"
+  campusId           String               @default("BIT-DEOGHAR")
+  pickupLocation     String               @default("BIT Main Gate Pickup Hub")
+  restaurantId       String?
+  restaurant         Restaurant?          @relation(fields: [restaurantId], references: [id])
+  restaurantName     String               @default("Deoghar Spice Kitchen")
+  dropSlotId         String
+  dropSlot           DropSlot             @relation(fields: [dropSlotId], references: [id])
+  riderId            String?
+  rider              DeliveryPartner?     @relation(fields: [riderId], references: [id])
+  orderCount         Int                  @default(0)
+  capacity           Int                  @default(8)
+  status             String               @default("PENDING") // PENDING | ACCEPTED | PICKED_UP | EN_ROUTE | AT_GATE | COMPLETED
+  etaMinutes         Int                  @default(24)
+  delayMinutes       Int                  @default(0)
+  departureAt        DateTime?
+  estimatedArrivalAt DateTime?
+  actualArrivalAt    DateTime?
+  completedAt        DateTime?
+  isDemoBatch        Boolean              @default(false)
+  isSimulated        Boolean              @default(true)
+  orders             DeliveryBatchOrder[]
+  events             DeliveryEvent[]
+  pickupEvents       PickupEvent[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+}
+
+/// Join table with @unique orderId guaranteeing an order cannot belong to multiple batches
+model DeliveryBatchOrder {
+  id            String        @id @default(cuid())
+  batchId       String
+  batch         DeliveryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  orderId       String        @unique
+  order         StudentOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  packageNumber Int
+  assignedAt    DateTime      @default(now())
+}
+
+/// Audit log of rider/batch lifecycle & ETA updates
+model DeliveryEvent {
+  id           String        @id @default(cuid())
+  batchId      String
+  batch        DeliveryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  eventType    String        // CONSOLIDATED | RIDER_ASSIGNED | ACCEPTED | PICKED_UP | DISPATCHED | DELAY_REPORTED | ARRIVED_GATE | COMPLETED
+  message      String
+  deltaMinutes Int           @default(0)
+  createdAt    DateTime      @default(now())
+}
+
+/// Verification audit trail for QR & manual gate collections
+model PickupEvent {
+  id          String         @id @default(cuid())
+  orderId     String?
+  order       StudentOrder?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  batchId     String?
+  batch       DeliveryBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  method      String         // QR_SCAN | MANUAL_CODE | SIMULATED_SCAN
+  result      String         // SUCCESS | INVALID | EXPIRED | ALREADY_REDEEMED | REVOKED | WRONG_BATCH
+  tokenOrCode String
+  verifiedBy  String         @default("Vikram Kumar")
+  createdAt   DateTime       @default(now())
 }

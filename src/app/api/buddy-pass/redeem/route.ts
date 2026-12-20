@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { emitCampusEvent } from "@/lib/realtime/event-bus";
 
 export async function POST(req: Request) {
   try {
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
       return { buddyPass: updatedPass, order: updatedOrder };
     });
 
+    emitCampusEvent("QR_VERIFIED", { token: body.token });
     return NextResponse.json(result);
   } catch (error) {
     console.error("POST /api/buddy-pass/redeem error:", error);
