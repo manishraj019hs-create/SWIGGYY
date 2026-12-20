@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { CAMPUS_CONTEXT } from "@/lib/domain/campus-math";
 import type {
   SwiggyAdapterMetadata,
   SwiggyMenuCatalogItem,
@@ -102,22 +103,29 @@ interface CampusStoreState {
   menuItems: SwiggyMenuCatalogItem[];
   dropSlots: DropSlotDTO[];
   selectedDropSlotId: string | null;
+  selectedHostel: string;
   activeOrder: StudentOrderDTO | null;
   orders: StudentOrderDTO[];
   monthlyMetrics: MonthlySavingsMetricDTO[];
   cart: CartEntry[];
   cartOpen: boolean;
   budgetMax: number | null;
+  appliedOfferCode: string | null;
+  soundEnabled: boolean;
   demoPanelOpen: boolean;
   toast: { id: number; message: string; tone?: "info" | "success" | "alert" } | null;
 
   fetchCampusState: () => Promise<void>;
   selectDropSlot: (slotId: string) => void;
+  setSelectedHostel: (hostel: string) => void;
   setBudgetMax: (max: number | null) => void;
+  applyOffer: (code: string | null) => void;
+  setSoundEnabled: (enabled: boolean) => void;
   setCartOpen: (open: boolean) => void;
   setDemoPanelOpen: (open: boolean) => void;
   addToCart: (menuItemId: string) => void;
   decrementFromCart: (menuItemId: string) => void;
+  removeFromCart: (menuItemId: string) => void;
   clearCart: () => void;
   showToast: (message: string, tone?: "info" | "success" | "alert") => void;
   clearToast: () => void;
@@ -142,6 +150,7 @@ interface CampusStoreState {
     buddyRollNo: string;
     buddyHostel: string;
   }) => Promise<BuddyPassDTO | null>;
+  revokeBuddyPass: (passId: string) => Promise<boolean>;
   redeemBuddyPass: (token: string) => Promise<boolean>;
   runDemoAction: (
     action: "RESET" | "ADVANCE_STAGE" | "SET_STAGE" | "DELAY_RIDER",
@@ -159,12 +168,15 @@ export const useCampusStore = create<CampusStoreState>()(
       menuItems: [],
       dropSlots: [],
       selectedDropSlotId: null,
+      selectedHostel: CAMPUS_CONTEXT.hostels[0],
       activeOrder: null,
       orders: [],
       monthlyMetrics: [],
       cart: [],
       cartOpen: false,
       budgetMax: null,
+      appliedOfferCode: null,
+      soundEnabled: false,
       demoPanelOpen: false,
       toast: null,
 
@@ -181,7 +193,15 @@ export const useCampusStore = create<CampusStoreState>()(
 
       clearToast: () => set({ toast: null }),
       selectDropSlot: (slotId) => set({ selectedDropSlotId: slotId }),
+      setSelectedHostel: (hostel) => set({ selectedHostel: hostel }),
       setBudgetMax: (max) => set({ budgetMax: max }),
+      applyOffer: (code) => {
+        set({ appliedOfferCode: code });
+        if (code) {
+          get().showToast(`Illustrative demo coupon ${code} applied to basket.`, "success");
+        }
+      },
+      setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       setCartOpen: (open) => set({ cartOpen: open }),
       setDemoPanelOpen: (open) => set({ demoPanelOpen: open }),
 
@@ -218,7 +238,11 @@ export const useCampusStore = create<CampusStoreState>()(
         }
       },
 
-      clearCart: () => set({ cart: [] }),
+      removeFromCart: (menuItemId) => {
+        set({ cart: get().cart.filter((c) => c.menuItemId !== menuItemId) });
+      },
+
+      clearCart: () => set({ cart: [], appliedOfferCode: null }),
 
       fetchCampusState: async () => {
         set({ isLoading: true });
@@ -287,7 +311,6 @@ export const useCampusStore = create<CampusStoreState>()(
       },
 
       updateWalkingMins: async (orderId, walkingMins) => {
-        // Optimistic update for responsive slider
         const prev = get().activeOrder;
         if (prev && prev.id === orderId) {
           set({ activeOrder: { ...prev, walkingMins } });
@@ -354,6 +377,27 @@ export const useCampusStore = create<CampusStoreState>()(
         }
       },
 
+      revokeBuddyPass: async (passId) => {
+        set({ isMutating: true });
+        try {
+          const res = await fetch("/api/buddy-pass/revoke", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ passId }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            get().showToast(data.error || "Could not revoke pass", "alert");
+            return false;
+          }
+          await get().fetchCampusState();
+          get().showToast(data.message, "info");
+          return true;
+        } finally {
+          set({ isMutating: false });
+        }
+      },
+
       redeemBuddyPass: async (token) => {
         set({ isMutating: true });
         try {
@@ -406,7 +450,9 @@ export const useCampusStore = create<CampusStoreState>()(
       partialize: (state) => ({
         cart: state.cart,
         selectedDropSlotId: state.selectedDropSlotId,
+        selectedHostel: state.selectedHostel,
         budgetMax: state.budgetMax,
+        appliedOfferCode: state.appliedOfferCode,
       }),
     }
   )

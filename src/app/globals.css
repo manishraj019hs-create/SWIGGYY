@@ -1,43 +1,52 @@
 @import "tailwindcss";
 
 :root {
-  --cd-orange: #FF632C;
-  --cd-forest: #103E36;
-  --cd-lime: #C5F17D;
-  --cd-ivory: #FAF9F5;
-  --cd-charcoal: #182B26;
-  --cd-surface: #FFFFFF;
-  --cd-sand: #F2EFE6;
-  --cd-border: rgba(24, 43, 38, 0.1);
+  --cd-aubergine: #231937;
+  --cd-orange: #FF5937;
+  --cd-yellow: #FFCD40;
+  --cd-cream: #FFF5DE;
+  --cd-lavender: #E9DDF8;
+  --cd-green: #BDEB87;
+  --cd-text: #20172E;
+  --cd-white: #FFFFFF;
 }
 
 @theme inline {
-  --color-background: var(--cd-ivory);
-  --color-foreground: var(--cd-charcoal);
+  --color-background: var(--cd-cream);
+  --color-foreground: var(--cd-text);
+  --color-brand-aubergine: var(--cd-aubergine);
   --color-brand-orange: var(--cd-orange);
-  --color-brand-forest: var(--cd-forest);
-  --color-brand-lime: var(--cd-lime);
-  --color-brand-ivory: var(--cd-ivory);
-  --color-brand-charcoal: var(--cd-charcoal);
-  --font-display: var(--font-plus-jakarta), sans-serif;
-  --font-sans: var(--font-inter), sans-serif;
+  --color-brand-yellow: var(--cd-yellow);
+  --color-brand-cream: var(--cd-cream);
+  --color-brand-lavender: var(--cd-lavender);
+  --color-brand-green: var(--cd-green);
+  --font-display: var(--font-anton), Impact, sans-serif;
+  --font-sans: var(--font-dm-sans), var(--font-plus-jakarta), sans-serif;
+  --font-support: var(--font-plus-jakarta), sans-serif;
   --font-numeric: var(--font-manrope), sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
-  background-color: var(--cd-ivory);
-  color: var(--cd-charcoal);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--cd-cream);
+  color: var(--cd-text);
+  font-family: var(--font-dm-sans), var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
-h1, h2, h3, h4, .font-display {
+.font-poster {
+  font-family: var(--font-anton), Impact, sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.font-support {
   font-family: var(--font-plus-jakarta), sans-serif;
-  letter-spacing: -0.02em;
 }
 
 .font-numeric {
@@ -47,12 +56,50 @@ h1, h2, h3, h4, .font-display {
 
 .cd-card {
   background-color: #FFFFFF;
-  border: 1px solid rgba(24, 43, 38, 0.08);
-  box-shadow: 0 12px 32px -14px rgba(24, 43, 38, 0.09);
+  border: 1px solid rgba(35, 25, 55, 0.09);
+  box-shadow: 0 16px 36px -18px rgba(35, 25, 55, 0.14);
 }
 
-.cd-soft-shadow {
-  box-shadow: 0 16px 38px -16px rgba(16, 62, 54, 0.16);
+.cd-aubergine-card {
+  background-color: #231937;
+  color: #FFFFFF;
+  box-shadow: 0 22px 48px -20px rgba(35, 25, 55, 0.45);
+}
+
+/* Marquee animation */
+@keyframes cd-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.cd-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cd-marquee 26s linear infinite;
+}
+
+.cd-marquee-wrap:hover .cd-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-marquee-track {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Perforated ticket edge */
+.cd-ticket-edge {
+  background-image: radial-gradient(circle at 12px 0, #FFF5DE 8px, transparent 8.5px);
+  background-size: 24px 12px;
+  background-repeat: repeat-x;
 }
 
 /* Custom warm scrollbar */
@@ -62,10 +109,10 @@ h1, h2, h3, h4, .font-display {
 }
 
 ::-webkit-scrollbar-track {
-  background: #FAF9F5;
+  background: #FFF5DE;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 62, 54, 0.22);
+  background: rgba(35, 25, 55, 0.25);
   border-radius: 9999px;
 }

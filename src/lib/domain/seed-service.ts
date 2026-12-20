@@ -1,7 +1,13 @@
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 
+let hasVerifiedSeed = false;
+
 export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
+  if (hasVerifiedSeed && !options?.reset) {
+    return;
+  }
+
   if (options?.reset) {
     await prisma.buddyPass.deleteMany();
     await prisma.orderItem.deleteMany();
@@ -12,17 +18,29 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     await prisma.monthlySavingsMetric.deleteMany();
   }
 
-  const existingSlots = await prisma.dropSlot.count();
-  if (existingSlots > 0 && !options?.reset) {
+  const existingItems = await prisma.menuItem.count();
+  if (existingItems >= 12 && !options?.reset) {
+    hasVerifiedSeed = true;
     return;
+  }
+
+  // Re-seed cleanly if migrating from Phase 1 dataset to expanded Phase 2 catalog
+  if (!options?.reset && existingItems > 0 && existingItems < 12) {
+    await prisma.buddyPass.deleteMany();
+    await prisma.orderItem.deleteMany();
+    await prisma.studentOrder.deleteMany();
+    await prisma.menuItem.deleteMany();
+    await prisma.restaurant.deleteMany();
+    await prisma.dropSlot.deleteMany();
+    await prisma.monthlySavingsMetric.deleteMany();
   }
 
   // 1. Drop Slots
   const eveningDrop = await prisma.dropSlot.create({
     data: {
-      code: "DROP-1930",
-      label: "7:30 PM Evening Drop",
-      subtitle: "Canteen closes 7 PM • BIT Main Gate Drop",
+      code: "DROP-2100",
+      label: "9:00 PM Campus Drop",
+      subtitle: "Canteen closed 7 PM • BIT Main Gate Drop",
       cutoffMinutesFromNow: 18,
       etaMinutesFromNow: 24,
       riderDelayMinutes: 0,
@@ -41,15 +59,15 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
   await prisma.dropSlot.createMany({
     data: [
       {
-        code: "DROP-2100",
-        label: "9:00 PM Study Fuel",
-        subtitle: "Library & Hostel cluster batch • Main Gate",
-        cutoffMinutesFromNow: 54,
-        etaMinutesFromNow: 78,
+        code: "DROP-1930",
+        label: "7:30 PM Early Dinner",
+        subtitle: "First post-canteen batch • BIT Main Gate",
+        cutoffMinutesFromNow: 10,
+        etaMinutesFromNow: 18,
         riderDelayMinutes: 0,
         regularDeliveryFee: 49,
-        pooledDeliveryFee: 19,
-        participantCount: 11,
+        pooledDeliveryFee: 15,
+        participantCount: 14,
         maxCapacity: 40,
         status: "OPEN",
         riderName: "Rajan Verma",
@@ -59,14 +77,14 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       },
       {
         code: "DROP-2230",
-        label: "10:30 PM Late Cravings",
-        subtitle: "Final hostel batch before gate quiet hours",
-        cutoffMinutesFromNow: 98,
-        etaMinutesFromNow: 122,
+        label: "10:30 PM Late Night",
+        subtitle: "Exam & hostel night-owl batch • Main Gate",
+        cutoffMinutesFromNow: 64,
+        etaMinutesFromNow: 88,
         riderDelayMinutes: 0,
         regularDeliveryFee: 49,
-        pooledDeliveryFee: 28,
-        participantCount: 7,
+        pooledDeliveryFee: 22,
+        participantCount: 10,
         maxCapacity: 35,
         status: "OPEN",
         riderName: "Amit Mandal",
@@ -82,7 +100,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     data: {
       slug: "deoghar-spice-kitchen",
       name: "Deoghar Spice Kitchen",
-      cuisine: "North Indian • Bowls",
+      cuisine: "North Indian • Bowls & Thali",
       distanceKm: 5.4,
       prepTimeMins: 16,
       rating: 4.5,
@@ -95,7 +113,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     data: {
       slug: "baithak-biryani-handi",
       name: "Baithak Biryani & Handi",
-      cuisine: "Biryani • Mughlai",
+      cuisine: "Biryani • Kebabs & Rolls",
       distanceKm: 6.1,
       prepTimeMins: 18,
       rating: 4.6,
@@ -108,7 +126,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     data: {
       slug: "kulhad-chai-snacks",
       name: "Kulhad Chai & Snacks Co.",
-      cuisine: "Street Food • Chai",
+      cuisine: "Momos • Street Food • Chai",
       distanceKm: 4.8,
       prepTimeMins: 10,
       rating: 4.4,
@@ -121,7 +139,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     data: {
       slug: "dakshin-tiffin-house",
       name: "Dakshin Tiffin House",
-      cuisine: "South Indian • Filter Coffee",
+      cuisine: "South Indian • Wok Rice",
       distanceKm: 5.2,
       prepTimeMins: 12,
       rating: 4.7,
@@ -143,7 +161,151 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     },
   });
 
-  // 3. Menu Items
+  // 3. Expanded Menu Items (Including all 8 Hero Orbit Dishes + Meal Builder + Menu Book Categories)
+  const chickenBiryani = await prisma.menuItem.create({
+    data: {
+      slug: "hyderabadi-chicken-dum-biryani",
+      restaurantId: baithakBiryani.id,
+      name: "Chicken Biryani",
+      description:
+        "Long-grain basmati slow-cooked on dum with spiced chicken, caramelized onions & mint raita.",
+      category: "Rice",
+      isVeg: false,
+      regularPrice: 239,
+      dropPrice: 179,
+      imageUrl: "/images/food/chicken-biryani.jpg",
+      prepTimeMins: 18,
+      calories: 690,
+      isPopular: true,
+    },
+  });
+
+  const paneerBowl = await prisma.menuItem.create({
+    data: {
+      slug: "paneer-tikka-masala-bowl",
+      restaurantId: spiceKitchen.id,
+      name: "Paneer Rice Bowl",
+      description:
+        "Char-grilled paneer tikka simmered in rich makhani tomato gravy over saffron basmati rice.",
+      category: "Paneer",
+      isVeg: true,
+      regularPrice: 195,
+      dropPrice: 145,
+      imageUrl: "/images/food/paneer-bowl.jpg",
+      prepTimeMins: 16,
+      calories: 590,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "charred-chicken-kathi-roll",
+      restaurantId: baithakBiryani.id,
+      name: "Chicken Roll",
+      description:
+        "Smoky tandoori chicken strips, crisp red onions and mint chutney wrapped in flaky paratha.",
+      category: "Chicken",
+      isVeg: false,
+      regularPrice: 175,
+      dropPrice: 129,
+      imageUrl: "/images/food/paneer-roll.jpg",
+      prepTimeMins: 12,
+      calories: 490,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "rajma-chawal-comfort-bowl",
+      restaurantId: spiceKitchen.id,
+      name: "Rajma Chawal",
+      description:
+        "Slow-simmered Jammu rajma over fragrant jeera basmati rice with pickled onions.",
+      category: "Curry",
+      isVeg: true,
+      regularPrice: 159,
+      dropPrice: 119,
+      imageUrl: "/images/food/rajma-chawal.jpg",
+      prepTimeMins: 14,
+      calories: 520,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "steamed-chilli-garlic-momos",
+      restaurantId: kulhadSnacks.id,
+      name: "Momos",
+      description:
+        "Steamed Tibetan-style dumplings (8 pcs) served with fiery roasted red chilli garlic dip.",
+      category: "Snacks",
+      isVeg: true,
+      regularPrice: 110,
+      dropPrice: 75,
+      imageUrl: "/images/food/momos.jpg",
+      prepTimeMins: 10,
+      calories: 360,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "bit-evening-veg-thali",
+      restaurantId: spiceKitchen.id,
+      name: "Veg Thali",
+      description:
+        "Complete hostel dinner platter: dal tadka, paneer sabzi, jeera rice, 2 butter rotis, raita & sweet.",
+      category: "Rice",
+      isVeg: true,
+      regularPrice: 189,
+      dropPrice: 139,
+      imageUrl: "/images/food/veg-thali.jpg",
+      prepTimeMins: 16,
+      calories: 720,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "schezwan-wok-fried-rice",
+      restaurantId: dakshinTiffin.id,
+      name: "Fried Rice",
+      description:
+        "High-flame wok-tossed Schezwan fried rice with crisp veggies, spring onions & chili vinegar.",
+      category: "Rice",
+      isVeg: true,
+      regularPrice: 145,
+      dropPrice: 99,
+      imageUrl: "/images/food/fried-rice.jpg",
+      prepTimeMins: 12,
+      calories: 480,
+      isPopular: true,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
+      slug: "punjabi-chole-rice-bowl",
+      restaurantId: spiceKitchen.id,
+      name: "Chole Rice Bowl",
+      description:
+        "Amritsari spiced chole paired with steamed basmati rice, spiced onions and green chilli.",
+      category: "Curry",
+      isVeg: true,
+      regularPrice: 129,
+      dropPrice: 89,
+      imageUrl: "/images/food/chole-bowl.jpg",
+      prepTimeMins: 12,
+      calories: 510,
+      isPopular: true,
+    },
+  });
+
   const samosaChai = await prisma.menuItem.create({
     data: {
       slug: "punjabi-samosa-kulhad-chai",
@@ -169,14 +331,14 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       name: "Crispy Ghee Masala Dosa",
       description:
         "Golden fermented rice crepe filled with tempered aloo masala, coconut chutney & hot sambar.",
-      category: "Meals",
+      category: "Snacks",
       isVeg: true,
       regularPrice: 129,
       dropPrice: 89,
       imageUrl: "/images/food/masala-dosa.jpg",
       prepTimeMins: 12,
       calories: 440,
-      isPopular: true,
+      isPopular: false,
     },
   });
 
@@ -184,7 +346,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     data: {
       slug: "iced-hazelnut-coffee-brownie",
       restaurantId: campusBrew.id,
-      name: "Hazelnut Cold Coffee + Walnut Brownie",
+      name: "Hazelnut Cold Coffee + Brownie",
       description:
         "Chilled espresso blended with roasted hazelnut cream alongside a warm fudgy brownie.",
       category: "Beverages",
@@ -194,79 +356,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       imageUrl: "/images/food/coffee-brownie.jpg",
       prepTimeMins: 9,
       calories: 410,
-      isPopular: true,
-    },
-  });
-
-  await prisma.menuItem.create({
-    data: {
-      slug: "rajma-chawal-comfort-bowl",
-      restaurantId: spiceKitchen.id,
-      name: "Homestyle Rajma Chawal Bowl",
-      description:
-        "Slow-simmered Jammu rajma over fragrant jeera basmati rice with pickled onions.",
-      category: "Meals",
-      isVeg: true,
-      regularPrice: 159,
-      dropPrice: 119,
-      imageUrl: "/images/food/rajma-chawal.jpg",
-      prepTimeMins: 14,
-      calories: 520,
       isPopular: false,
-    },
-  });
-
-  await prisma.menuItem.create({
-    data: {
-      slug: "charred-paneer-kathi-roll",
-      restaurantId: kulhadSnacks.id,
-      name: "Charred Paneer Tikka Kathi Roll",
-      description:
-        "Tandoor-smoked paneer cubes, crisp onions and mint mayo wrapped in a flaky lachha paratha.",
-      category: "Snacks",
-      isVeg: true,
-      regularPrice: 169,
-      dropPrice: 125,
-      imageUrl: "/images/food/paneer-roll.jpg",
-      prepTimeMins: 12,
-      calories: 470,
-      isPopular: true,
-    },
-  });
-
-  const paneerBowl = await prisma.menuItem.create({
-    data: {
-      slug: "paneer-tikka-masala-bowl",
-      restaurantId: spiceKitchen.id,
-      name: "Paneer Tikka Masala Rice Bowl",
-      description:
-        "Char-grilled paneer tikka simmered in rich makhani tomato gravy over saffron basmati rice.",
-      category: "Meals",
-      isVeg: true,
-      regularPrice: 195,
-      dropPrice: 145,
-      imageUrl: "/images/food/paneer-bowl.jpg",
-      prepTimeMins: 16,
-      calories: 590,
-      isPopular: true,
-    },
-  });
-
-  const chickenBiryani = await prisma.menuItem.create({
-    data: {
-      slug: "hyderabadi-chicken-dum-biryani",
-      restaurantId: baithakBiryani.id,
-      name: "Hyderabadi Chicken Dum Biryani",
-      description:
-        "Long-grain basmati slow-cooked on dum with spiced chicken, caramelized onions & mint raita.",
-      category: "Meals",
-      isVeg: false,
-      regularPrice: 239,
-      dropPrice: 179,
-      imageUrl: "/images/food/chicken-biryani.jpg",
-      prepTimeMins: 18,
-      calories: 690,
-      isPopular: true,
     },
   });
 
@@ -277,7 +367,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       name: "Butter Chicken + 2 Garlic Naan",
       description:
         "Velvety smoked murgh makhani paired with two blistered butter garlic naans & sirka pyaz.",
-      category: "Combos",
+      category: "Chicken",
       isVeg: false,
       regularPrice: 255,
       dropPrice: 189,
@@ -290,6 +380,24 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
 
   await prisma.menuItem.create({
     data: {
+      slug: "garlic-naan-dal-addon",
+      restaurantId: spiceKitchen.id,
+      name: "2 Butter Garlic Naan + Dal Add-on",
+      description:
+        "Upgrade your hostel mess dinner with 2 tandoor garlic naans and smoky dal tadka.",
+      category: "Roti",
+      isVeg: true,
+      regularPrice: 105,
+      dropPrice: 74,
+      imageUrl: "/images/food/butter-chicken.jpg",
+      prepTimeMins: 10,
+      calories: 420,
+      isPopular: false,
+    },
+  });
+
+  await prisma.menuItem.create({
+    data: {
       slug: "student-study-brownie-duo",
       restaurantId: campusBrew.id,
       name: "Midnight Study Brownie Duo",
@@ -297,8 +405,8 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
         "Two warm dark-chocolate walnut brownies baked fresh for late-evening hostel study sessions.",
       category: "Desserts",
       isVeg: true,
-      regularPrice: 125,
-      dropPrice: 85,
+      regularPrice: 115,
+      dropPrice: 79,
       imageUrl: "/images/food/coffee-brownie.jpg",
       prepTimeMins: 8,
       calories: 460,
@@ -306,25 +414,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     },
   });
 
-  await prisma.menuItem.create({
-    data: {
-      slug: "mini-chicken-biryani-chai-combo",
-      restaurantId: baithakBiryani.id,
-      name: "Solo Chicken Biryani + Raita Box",
-      description:
-        "Hostel-portioned dum chicken biryani box optimized for single-student evening dinner.",
-      category: "Combos",
-      isVeg: false,
-      regularPrice: 199,
-      dropPrice: 149,
-      imageUrl: "/images/food/chicken-biryani.jpg",
-      prepTimeMins: 15,
-      calories: 560,
-      isPopular: false,
-    },
-  });
-
-  // 4. Deterministic Active Demo Order + Completed Historical Orders
+  // 4. Deterministic Active Demo Order + Historical Completed Order
   const activeOrder = await prisma.studentOrder.create({
     data: {
       orderCode: "CD-7420",
@@ -341,7 +431,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       totalSavings: 117,
       pickupMode: "SELF",
       status: "CONSOLIDATED",
-      walkingMins: 8,
+      walkingMins: 9,
       walkDistanceM: 650,
       paymentSimulated: true,
       isDemoOrder: true,
@@ -375,7 +465,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
     width: 320,
     margin: 2,
-    color: { dark: "#103E36", light: "#FAF9F5" },
+    color: { dark: "#231937", light: "#FFF5DE" },
   });
 
   await prisma.buddyPass.create({
@@ -391,7 +481,6 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     },
   });
 
-  // Historical completed orders for realistic Savings Dashboard
   await prisma.studentOrder.create({
     data: {
       orderCode: "CD-7108",
@@ -408,7 +497,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
       totalSavings: 137,
       pickupMode: "BUDDY",
       status: "COLLECTED",
-      walkingMins: 8,
+      walkingMins: 9,
       walkDistanceM: 650,
       collectedAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
       paymentSimulated: true,
@@ -432,7 +521,7 @@ export async function seedCampusDropDatabase(options?: { reset?: boolean }) {
     },
   });
 
-  // 5. Simulated Monthly Savings Metrics for BIT Deoghar Student Profile
+  // 5. Simulated Monthly Savings Metrics
   await prisma.monthlySavingsMetric.createMany({
     data: [
       {
