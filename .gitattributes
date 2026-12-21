@@ -1,0 +1,13 @@
+# Normalize line endings across Windows, macOS, and Linux
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.mp3 binary
+*.mp4 binary
+*.wav binary
+*.pdf binary
+*.pptx binary
