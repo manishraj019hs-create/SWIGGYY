@@ -1,0 +1,37 @@
+# Render Blueprint for Swiggy CampusDrop (BIT Mesra, Deoghar Edition)
+# Deploy via: Render Dashboard -> New -> Blueprint -> Connect this GitHub repo
+services:
+  - type: web
+    name: swiggy-campusdrop
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:render
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Local SQLite database inside the container.
+      # NOTE: Render's Free plan uses an ephemeral filesystem (resets on redeploy/sleep).
+      # CampusDrop automatically recreates & seeds deterministic demo data on boot.
+      # For persistent data across redeploys, upgrade to a paid plan with a Disk mounted at /var/data
+      # and change DATABASE_URL to: file:/var/data/campusdrop.db
+      - key: DATABASE_URL
+        value: file:./dev.db
+      # Supported modes: simulation | live | auto
+      - key: SWIGGY_MCP_MODE
+        value: simulation
+      - key: SWIGGY_MCP_URL
+        value: https://mcp.swiggy.com/food
+      - key: SWIGGY_MCP_OAUTH_ISSUER
+        value: https://mcp.swiggy.com/auth
+      # Auto-generated 32+ char secret for AES-256-GCM encrypted OAuth session cookies
+      - key: SWIGGY_MCP_TOKEN_SECRET
+        generateValue: true
+      # Optional: Set after first deploy ONLY if enabling Live Swiggy OAuth mode:
+      # https://<your-render-service>.onrender.com/api/mcp/auth/callback
+      - key: SWIGGY_MCP_REDIRECT_URI
+        sync: false

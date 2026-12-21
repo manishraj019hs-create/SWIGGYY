@@ -99,6 +99,27 @@ export function UnitEconomicsSimulator() {
             type="button"
             onClick={() =>
               setInputs({
+                participatingStudents: 40,
+                averageOrderValue: 150,
+                baselineDeliveryTrips: 25,
+                riderBatchCapacity: 5,
+                compatibleGroupsCount: 1,
+                baselineCostPerTrip: 50,
+                consolidatedCostPerTrip: 80,
+                additionalHandlingCost: 80,
+                studentDiscountPerOrder: 10,
+                platformShareOfDiscountPct: 100,
+                illustrativeCommissionPct: 0,
+              })
+            }
+            className="min-h-[38px] rounded-full bg-[#BDEB87] px-3.5 py-1.5 text-xs font-bold text-[#231937] cursor-pointer"
+          >
+            Slide 4 Deck Model (40 Orders)
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setInputs({
                 ...DEFAULT_INPUT,
                 participatingStudents: 10,
                 baselineDeliveryTrips: 10,
