@@ -28,7 +28,7 @@ CampusDrop is a single Next.js App Router full-stack application backed by Prism
 
 ---
 
-## 2. Application Routes (26 Build Routes)
+## 2. Application Routes (27 Build Routes)
 
 ### Student Experience (15 Page Routes total across 3 personas)
 - `/` — CampusDrop Home (Interactive Food Orbit Hero, Animated Marquee, Live Drop Participation Meter, Build Your Hostel Feast, Menu Book, Budget Mode, WalkSync Story, Buddy Pass, Student Offers)

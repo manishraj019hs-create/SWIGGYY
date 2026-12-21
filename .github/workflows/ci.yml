@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: file:./dev.db
+      SWIGGY_MCP_MODE: simulation
+      SWIGGY_MCP_URL: https://mcp.swiggy.com/food
+      SWIGGY_MCP_OAUTH_ISSUER: https://mcp.swiggy.com/auth
+      SWIGGY_MCP_REDIRECT_URI: http://localhost:3000/api/mcp/auth/callback
+      SWIGGY_MCP_TOKEN_SECRET: ci-test-secret-placeholder-32chars-ok
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Generate Prisma client & validate schema
+        run: |
+          npx prisma generate
+          npx prisma validate
+          npx prisma db push --skip-generate
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Phase 3 domain & DB tests
+        run: npm run test:phase3
+
+      - name: Run Phase 4 Swiggy MCP unit tests
+        run: npm run test:phase4
+
+      - name: Build Next.js production bundle
+        run: npm run build

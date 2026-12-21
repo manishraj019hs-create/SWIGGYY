@@ -8,10 +8,10 @@
 - [x] **Phase 5 Judge Demo Mode & Polish:** `JudgeDemoBar` controller (`Start Demo`, `Next Step`, `Previous View`, `Switch Role`, `Load Sample Scenario`, `Reset Demo`, `Hide Demo Controls`, Data Source indicator).
 
 ## Safety, Privacy & Security Guardrails
-- [x] **No Real Payments / No Real Food Orders:** Checkout uses explicit `paymentSimulated: true` flag; MCP client restricts tools strictly to read-only discovery.
-- [x] **No Secrets in Source Control:** `.env` and `/prisma/*.db` ignored via `.gitignore`; `.env.example` holds placeholder defaults only.
-- [x] **No Private Repo Pushes Performed in Phase 5:** Repository kept local/private.
-- [x] **Honest Labeling:** Measured DB vs Simulated vs Projected KPIs explicitly tagged in `/operations`; GOV explicitly separated from Revenue; Unit Economics allows negative profitability.
+- [x] **No Real Payments / No Real Food Orders:** Checkout uses explicit `paymentSimulated: true` flag; MCP client restricts tools strictly to read-only discovery (`get_addresses`, `search_restaurants`, `search_menu`, `get_restaurant_menu`).
+- [x] **No Secrets in Source Control:** `.env` and `/prisma/*.db*` ignored via `.gitignore`; `.env.example` holds placeholder defaults only.
+- [x] **Public Repo & CI Ready:** Includes MIT `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `.gitattributes`, GitHub issue/PR templates, GitHub Actions CI (`.github/workflows/ci.yml`), and 1-click Render Blueprint (`render.yaml` + `/api/health`).
+- [x] **Honest Labeling:** Measured DB vs Simulated vs Projected KPIs explicitly tagged in `/operations`; GOV explicitly separated from Revenue; Unit Economics allows negative profitability and matches Slide 4 (`Slide 4 Deck Model` preset).
 
 ## Quality & Performance Verification
 - [x] `npx tsc --noEmit` passing (0 errors)

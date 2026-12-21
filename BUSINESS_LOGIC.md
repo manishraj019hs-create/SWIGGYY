@@ -7,22 +7,31 @@ This document records the exact deterministic formulas implemented in `src/lib/d
 ## 1. Transparent Student Order Pricing (`campus-math.ts`)
 
 ### Pooled Delivery Fee Curve (`calculatePooledDeliveryFee`)
-Given `participantCount` in a drop window and `regularDeliveryFee` (default `₹49`):
-- `>= 30` students -> `₹9` per student (₹40 delivery savings vs solo ₹49)
-- `>= 20` students -> `₹12` per student (₹37 delivery savings)
-- `>= 10` students -> `₹19` per student (₹30 delivery savings)
-- `>= 5` students -> `₹29` per student (₹20 delivery savings)
-- `< 5` students -> `₹49` (no collective pool tier yet)
+Given `participantCount` in a drop window, `batchBaseDeliveryCost = ₹216`, and `regularDeliveryFee` (default `₹49`):
+```ts
+share = Math.round(216 / Math.max(1, participantCount))
+pooledDeliveryFee = Math.max(9, Math.min(regularDeliveryFee, share))
+```
+Illustrative checkpoints along the curve:
+- `18` students → `₹12` per student (`₹37` delivery savings vs solo `₹49`)
+- `24+` students → `₹9` floor per student (`₹40` delivery savings vs solo `₹49`)
+- `10` students → `₹22` per student (`₹27` delivery savings)
+- `5` students → `₹43` per student (`₹6` delivery savings)
+- `1–4` students → capped at `regularDeliveryFee` (`₹49`)
+
+*(Note: `COLLECTIVE_SAVINGS_MILESTONES` in the UI meter shows illustrative 5 / 10 / 20 / 30 student reward tiers separately from the live pooled fee formula.)*
 
 ### Final Payable Breakdown (`calculateOrderPricing`)
 - `itemsTotal` = sum of `menuItem.dropPrice * qty`
 - `regularItemsTotal` = sum of `menuItem.regularPrice * qty`
-- `itemDiscount` = `max(0, regularItemsTotal - itemsTotal)`
-- `pooledDelivery` = `calculatePooledDeliveryFee(slotParticipants, regularDelivery)`
-- `packagingFee` = `₹5` (fixed per order when cart non-empty)
-- `promoDiscount` (illustrative coupon, e.g., `CAMPUS99`, applied only when `itemsTotal >= minOrder`): bounded so subtotal never drops below `0`
-- `finalPayable` = `max(0, itemsTotal - promoDiscount + pooledDelivery + packagingFee)`
-- `totalSavings` = `(regularItemsTotal + regularDelivery + packagingFee) - finalPayable`
+- `menuSavings` = `max(0, regularItemsTotal - itemsTotal)`
+- `pooledDelivery` = `calculatePooledDeliveryFee(slotParticipants, regularDelivery)` (0 when cart is empty)
+- `packagingFee` = `₹5` (fixed per order when cart is non-empty)
+- `taxes` = `Math.round(itemsTotal * 0.05)` (5% illustrative GST when cart is non-empty)
+- `offerDiscount` (illustrative coupon, e.g., `CAMPUS99`, applied only when `itemsTotal >= minCartValue`): flat discount bounded by `finalPayable >= 0`
+- `regularGrandTotal` = `regularItemsTotal + regularDelivery + packagingFee + taxes`
+- `finalPayable` = `max(0, itemsTotal + pooledDelivery + packagingFee + taxes - offerDiscount)`
+- `totalSavings` = `max(0, regularGrandTotal - finalPayable)`
 
 > **Clarity Rule:** Confirmed checkout totals never inflate after placement, and CampusDrop offers/milestone tiers are explicitly labeled as illustrative hackathon demonstration rules rather than official Swiggy promotions.
 
