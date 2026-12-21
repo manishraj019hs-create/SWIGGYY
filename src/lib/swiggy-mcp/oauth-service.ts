@@ -11,6 +11,11 @@ const DEFAULT_REDIRECT_URI =
   process.env.SWIGGY_MCP_REDIRECT_URI ??
   "http://localhost:3000/api/mcp/auth/callback";
 
+function isSecureCookieContext(redirectUri?: string): boolean {
+  const uri = redirectUri || process.env.SWIGGY_MCP_REDIRECT_URI || "";
+  return uri.startsWith("https://");
+}
+
 export interface SwiggyOAuthSession {
   accessToken: string;
   refreshToken?: string;
@@ -131,6 +136,7 @@ async function getOrRegisterClientId(
     {
       httpOnly: true,
       sameSite: "lax",
+      secure: isSecureCookieContext(redirectUri),
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     }
@@ -169,6 +175,7 @@ export async function beginSwiggyOAuthFlow(origin?: string) {
     {
       httpOnly: true,
       sameSite: "lax",
+      secure: isSecureCookieContext(redirectUri),
       path: "/",
       maxAge: 600,
     }
@@ -237,6 +244,7 @@ export async function completeSwiggyOAuthCallback(code: string, state: string) {
   cookieStore.set(SESSION_COOKIE, encryptJson(session), {
     httpOnly: true,
     sameSite: "lax",
+    secure: isSecureCookieContext(pkce.redirectUri),
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
@@ -268,6 +276,7 @@ export async function updateSwiggySelectedAddress(
     {
       httpOnly: true,
       sameSite: "lax",
+      secure: isSecureCookieContext(),
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     }
@@ -319,6 +328,7 @@ export async function refreshSwiggyOAuthSession(): Promise<SwiggyOAuthSession | 
   cookieStore.set(SESSION_COOKIE, encryptJson(updated), {
     httpOnly: true,
     sameSite: "lax",
+    secure: isSecureCookieContext(),
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });

@@ -175,7 +175,7 @@ export class LiveSwiggyMCPAdapter implements ISwiggyMCPAdapter {
     throw new SwiggyMCPUnavailableError("Swiggy MCP retries exhausted.");
   }
 
-  async testConnection(): Promise<{
+  async testConnection(hasRetriedAuth = false): Promise<{
     metadata: SwiggyAdapterMetadata;
     tools: string[];
     addresses: SwiggyAddress[];
@@ -223,10 +223,12 @@ export class LiveSwiggyMCPAdapter implements ISwiggyMCPAdapter {
     } catch (err) {
       const status = (err as { status?: number })?.status;
       if (err instanceof SwiggyMCPAuthError || status === 401) {
-        const refreshed = await refreshSwiggyOAuthSession();
-        if (refreshed?.accessToken && refreshed.accessToken !== token) {
-          token = refreshed.accessToken;
-          return this.testConnection();
+        if (!hasRetriedAuth) {
+          const refreshed = await refreshSwiggyOAuthSession();
+          if (refreshed?.accessToken && refreshed.accessToken !== token) {
+            token = refreshed.accessToken;
+            return this.testConnection(true);
+          }
         }
         this.lastStatus = "AUTH_REQUIRED";
         this.lastError = "Swiggy session expired. Please re-authenticate.";

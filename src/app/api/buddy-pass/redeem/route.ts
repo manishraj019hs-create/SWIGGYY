@@ -25,6 +25,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (pass.status === "REVOKED") {
+      return NextResponse.json(
+        { error: "Buddy pass was revoked by the student.", buddyPass: pass },
+        { status: 409 }
+      );
+    }
+
     if (pass.status === "REDEEMED") {
       return NextResponse.json(
         {
@@ -36,7 +43,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (pass.expiresAt < new Date()) {
+    if (pass.status === "EXPIRED" || pass.expiresAt < new Date()) {
       await prisma.buddyPass.update({
         where: { id: pass.id },
         data: { status: "EXPIRED" },
@@ -49,8 +56,9 @@ export async function POST(req: Request) {
 
     const now = new Date();
     const result = await prisma.$transaction(async (tx) => {
-      const updatedPass = await tx.buddyPass.update({
-        where: { id: pass.id },
+      // Atomic conditional update prevents concurrent double-redemption
+      const passUpdate = await tx.buddyPass.updateMany({
+        where: { id: pass.id, status: "ACTIVE" },
         data: {
           status: "REDEEMED",
           redeemedAt: now,
@@ -58,10 +66,19 @@ export async function POST(req: Request) {
         },
       });
 
+      if (passUpdate.count === 0) {
+        return null;
+      }
+
+      const updatedPass = await tx.buddyPass.findUnique({
+        where: { id: pass.id },
+      });
+
       const updatedOrder = await tx.studentOrder.update({
         where: { id: pass.orderId },
         data: {
           status: "COLLECTED",
+          readinessStatus: "COLLECTED",
           collectedAt: now,
         },
         include: {
@@ -73,6 +90,16 @@ export async function POST(req: Request) {
 
       return { buddyPass: updatedPass, order: updatedOrder };
     });
+
+    if (!result) {
+      return NextResponse.json(
+        {
+          error:
+            "Single-use pass already redeemed! Concurrent reuse blocked for campus security.",
+        },
+        { status: 409 }
+      );
+    }
 
     emitCampusEvent("QR_VERIFIED", { token: body.token });
     return NextResponse.json(result);

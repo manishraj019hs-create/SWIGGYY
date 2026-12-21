@@ -28,6 +28,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
+    if (order.status === "COLLECTED") {
+      return NextResponse.json(
+        { error: "Cannot issue a Buddy Pass for an already collected order." },
+        { status: 409 }
+      );
+    }
+
     const token = `CD-PASS-${Math.floor(1000 + Math.random() * 9000)}`;
     const qrPayload = JSON.stringify({
       app: "CampusDrop",
